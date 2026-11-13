@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { partGeometry } from './geometry'
+import { partEdges, partGeometry } from './geometry'
 import { common, parts, type LoadedPart, type Part } from './parts'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!
@@ -61,7 +61,7 @@ function showPart(loaded: LoadedPart, keepCamera = false) {
       }),
     )
     const edges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(geometry, 30),
+      partEdges(part),
       new THREE.LineBasicMaterial({ color: '#000000', transparent: true, opacity: 0.35 }),
     )
     stage.add(mesh, edges, unitGrid(geometry), connectorMarkers(part))

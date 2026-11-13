@@ -18,6 +18,40 @@ export function partGeometry(part: Part): THREE.BufferGeometry {
   })
 }
 
+/**
+ * 立体の稜線。前面・背面の輪郭と、角の位置の奥行方向の線。
+ * 面の三角形分割から拾うと面の内側に余計な線が出るので、輪郭から直接作る。
+ */
+export function partEdges(part: Part): THREE.BufferGeometry {
+  const depth = part.size[2]
+  const cornerCos = Math.cos(THREE.MathUtils.degToRad(30))
+  const positions: number[] = []
+
+  for (const shape of partShapes(part)) {
+    const { shape: outer, holes } = shape.extractPoints(48)
+    for (const raw of [outer, ...holes]) {
+      // 始点と終点の重複など、同じ位置が続く点を除く。
+      const loop = raw.filter((p, i) => p.distanceTo(raw[(i + 1) % raw.length]) > 1e-6)
+      const n = loop.length
+      for (let i = 0; i < n; i++) {
+        const prev = loop[(i + n - 1) % n]
+        const cur = loop[i]
+        const next = loop[(i + 1) % n]
+        positions.push(cur.x, cur.y, 0, next.x, next.y, 0)
+        positions.push(cur.x, cur.y, depth, next.x, next.y, depth)
+        // 円弧の途中のような緩い曲がりには奥行方向の線を引かない。
+        const dirIn = cur.clone().sub(prev).normalize()
+        const dirOut = next.clone().sub(cur).normalize()
+        if (dirIn.dot(dirOut) < cornerCos) positions.push(cur.x, cur.y, 0, cur.x, cur.y, depth)
+      }
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  return geometry
+}
+
 // 埋まりマスの境界の辺をたどって、外周と穴のループに分ける。
 function gridShapes(part: GridPart): THREE.Shape[] {
   const rows = gridRows(part)
