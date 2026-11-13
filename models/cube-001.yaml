@@ -1,0 +1,61 @@
+# 1番を6枚使った立方体（外寸 5×5×5 単位）。
+# 12本の辺すべてで、片方の横の凸がもう片方の上下の凹に直角に差さる。
+# 前後は同じ向き、上下は横の凸を前後に差し、左右は90°回した向きで前後の凸を受ける。
+name: 1番の立方体
+
+parts:
+  - { id: front, part: "001", color: r }
+  - { id: back, part: "001", color: r }
+  - { id: top, part: "001", color: y }
+  - { id: bottom, part: "001", color: y }
+  - { id: left, part: "001", color: b }
+  - { id: right, part: "001", color: b }
+
+joints:
+  # 上下の凸を、前後の凹に差す
+  - socket: { part: front, at: [2.5, 4.5] }
+    plug: { part: top, at: [0.5, 2.5] }
+    via: back
+  - socket: { part: front, at: [2.5, 0.5] }
+    plug: { part: bottom, at: [0.5, 2.5] }
+    via: back
+  - socket: { part: back, at: [2.5, 4.5] }
+    plug: { part: top, at: [4.5, 2.5] }
+    via: front
+  - socket: { part: back, at: [2.5, 0.5] }
+    plug: { part: bottom, at: [4.5, 2.5] }
+    via: front
+
+  # 前後の凸を、左右の凹で受ける
+  - socket: { part: left, at: [2.5, 4.5] }
+    plug: { part: front, at: [0.5, 2.5] }
+    via: front
+  - socket: { part: left, at: [2.5, 0.5] }
+    plug: { part: back, at: [0.5, 2.5] }
+    via: front
+    roll: 180
+  - socket: { part: right, at: [2.5, 4.5] }
+    plug: { part: front, at: [4.5, 2.5] }
+    via: front
+  - socket: { part: right, at: [2.5, 0.5] }
+    plug: { part: back, at: [4.5, 2.5] }
+    via: front
+    roll: 180
+
+  # 左右の凸を、上下の凹に差す
+  - socket: { part: top, at: [2.5, 4.5] }
+    plug: { part: left, at: [4.5, 2.5] }
+    via: back
+    roll: 180
+  - socket: { part: top, at: [2.5, 0.5] }
+    plug: { part: right, at: [0.5, 2.5] }
+    via: back
+    roll: 180
+  - socket: { part: bottom, at: [2.5, 0.5] }
+    plug: { part: left, at: [0.5, 2.5] }
+    via: back
+    roll: 180
+  - socket: { part: bottom, at: [2.5, 4.5] }
+    plug: { part: right, at: [4.5, 2.5] }
+    via: back
+    roll: 180

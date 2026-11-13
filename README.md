@@ -6,9 +6,12 @@ LEGO の BrickLink Studio のニューブロック版を目指しています。
 ## 現状
 
 - パーツ DB（1, 2, 5, 8, 9, 10, 11番の7種）
-- パーツを1つずつ 3D 表示するカタログ画面
+- パーツを1つずつ 3D 表示するカタログ画面（接続点の印つき）
+- 「どの接続点同士をつなぐか」で書いたモデル（`models/*.yaml`）の 3D 表示
+- モデルの検証コマンド（接続の指定ミス、つながっていないパーツ、パーツ同士の重なり）
 
-作品の設計ファイル、接続ルール、検証 CLI、作品ビューアはこれから作ります。
+組立手順の表示はこれから作ります。
+モデルの書き方は `AGENTS.md` と `models/joint-sample.yaml` を参照してください。
 
 ## 使い方
 
@@ -26,6 +29,7 @@ npm run dev
 |---|---|
 | `npm run dev` | 開発サーバー |
 | `npm run build` | 型チェックと本番ビルド |
+| `npm run check` | モデルの検証。`npm run check -- cube-001` で1つだけ |
 | `npm run preview` | ビルドして Cloudflare Workers のローカル環境で確認 |
 | `npm run deploy` | ビルドして Cloudflare Workers に公開 |
 
@@ -58,6 +62,7 @@ shape: |
 
 ```
 parts/           パーツ DB
+models/          モデル（作品）
 src/             アプリ本体（Vite + TypeScript + Three.js）
 index.html       画面の HTML と CSS
 wrangler.jsonc   Cloudflare Workers の設定

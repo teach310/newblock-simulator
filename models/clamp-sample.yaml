@@ -1,0 +1,28 @@
+# 凹で板の縁をはさむ例。8番の上の縁（5マス）に 9番を5つ並べる。
+name: 縁にはさむサンプル
+
+parts:
+  - { id: base, part: "008", color: w }
+  - { id: c1, part: "009", color: r }
+  - { id: c2, part: "009", color: y }
+  - { id: c3, part: "009", color: g }
+  - { id: c4, part: "009", color: b }
+  - { id: c5, part: "009", color: lg }
+
+joints:
+  # 9番の左の凹に、8番の上の縁のマスが入る。roll: 90 で板同士が直角になる。
+  - socket: { part: c1, at: [0.5, 1.5] }
+    plug: { part: base, at: [1.5, 2.5], dir: up }
+    roll: 90
+  - socket: { part: c2, at: [0.5, 1.5] }
+    plug: { part: base, at: [2.5, 2.5], dir: up }
+    roll: 90
+  - socket: { part: c3, at: [0.5, 1.5] }
+    plug: { part: base, at: [3.5, 2.5], dir: up }
+    roll: 90
+  - socket: { part: c4, at: [0.5, 1.5] }
+    plug: { part: base, at: [4.5, 2.5], dir: up }
+    roll: 90
+  - socket: { part: c5, at: [0.5, 1.5] }
+    plug: { part: base, at: [5.5, 2.5], dir: up }
+    roll: 90

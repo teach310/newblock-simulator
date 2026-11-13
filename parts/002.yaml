@@ -33,9 +33,9 @@ holes:
 # 接続点。pos は接続部の中心、dir は凸が突き出す向き・凹が開いている向き。
 # 大きさは _common.yaml の標準寸法。位置は単位の整数に乗らない。
 connectors:
-  - { id: slot, type: slot, pos: [-3.25, 0.5], dir: [0, -1] }
-  - { id: tab, type: tab, pos: [0.5, 3.25], dir: [1, 0] }
-  - { id: hole, type: hole, pos: [-1.86, 2.66], rot_deg: 35 }
+  - { type: slot, pos: [-3.25, 0.5], dir: [0, -1] }
+  - { type: tab, pos: [0.5, 3.25], dir: [1, 0] }
+  - { type: hole, pos: [-1.86, 2.66], rot_deg: 35 }
 
 colors: [r, b, y, g, w, lb, cb]
 

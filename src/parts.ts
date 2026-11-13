@@ -11,7 +11,6 @@ export interface Hole {
 }
 
 export interface Connector {
-  id: string
   type: 'tab' | 'slot' | 'hole'
   pos: Vec2
   dir?: Vec2

@@ -1,7 +1,11 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { connectorsOf } from './connectors'
 import { partEdges, partGeometry } from './geometry'
+import { models, type LoadedModel } from './models'
 import { common, parts, type LoadedPart, type Part } from './parts'
+
+type Item = { kind: 'part'; loaded: LoadedPart } | { kind: 'model'; loaded: LoadedModel }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!
 const listEl = document.querySelector<HTMLElement>('#list')!
@@ -21,11 +25,17 @@ const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 500)
 const controls = new OrbitControls(camera, canvas)
 controls.addEventListener('change', render)
 
-// 選択中のパーツに関する表示物をまとめて入れ替える。
+// 選択中のパーツやモデルの表示物をまとめて入れ替える。
 const stage = new THREE.Group()
 scene.add(stage)
 
-let selected: LoadedPart | undefined
+const items: Item[] = [
+  ...models.map((loaded): Item => ({ kind: 'model', loaded })),
+  ...parts.map((loaded): Item => ({ kind: 'part', loaded })),
+]
+const itemKey = (item: Item) => `${item.kind}/${item.loaded.file.replace('.yaml', '')}`
+
+let selected: Item | undefined
 let colorCode: string | undefined
 
 function render() {
@@ -40,44 +50,54 @@ function resize() {
   render()
 }
 
-function showPart(loaded: LoadedPart, keepCamera = false) {
-  selected = loaded
-  location.hash = loaded.file.replace('.yaml', '')
+function show(item: Item, keepCamera = false) {
+  selected = item
+  location.hash = itemKey(item)
   stage.clear()
 
-  const part = loaded.part
-  if (part && loaded.errors.length === 0) {
-    if (!colorCode || !part.colors.includes(colorCode)) colorCode = part.colors[0]
-    const color = common.colors[colorCode]
-
-    const geometry = partGeometry(part)
-    const mesh = new THREE.Mesh(
-      geometry,
-      new THREE.MeshStandardMaterial({
-        color: color.hex,
-        roughness: 0.55,
-        transparent: !!color.clear,
-        opacity: color.clear ? 0.6 : 1,
-      }),
-    )
-    const edges = new THREE.LineSegments(
-      partEdges(part),
-      new THREE.LineBasicMaterial({ color: '#000000', transparent: true, opacity: 0.35 }),
-    )
-    stage.add(mesh, edges, unitGrid(geometry), connectorMarkers(part))
-
-    if (!keepCamera) frame(geometry)
+  if (item.kind === 'part') {
+    const part = item.loaded.part
+    if (part && item.loaded.errors.length === 0) {
+      if (!colorCode || !part.colors.includes(colorCode)) colorCode = part.colors[0]
+      const object = partObject(part, colorCode)
+      stage.add(object, unitGrid(object), connectorMarkers(part))
+    }
+  } else {
+    for (const placed of item.loaded.placed) {
+      const object = partObject(placed.part, placed.color)
+      object.applyMatrix4(placed.matrix)
+      stage.add(object)
+    }
   }
+  if (!keepCamera) frame()
 
   renderList()
   renderInfo()
   render()
 }
 
+/** パーツ1個の立体と稜線。 */
+function partObject(part: Part, code: string): THREE.Object3D {
+  const color = common.colors[code] ?? { hex: '#999999' }
+  const mesh = new THREE.Mesh(
+    partGeometry(part),
+    new THREE.MeshStandardMaterial({
+      color: color.hex,
+      roughness: 0.55,
+      transparent: !!color.clear,
+      opacity: color.clear ? 0.6 : 1,
+    }),
+  )
+  const edges = new THREE.LineSegments(
+    partEdges(part),
+    new THREE.LineBasicMaterial({ color: '#000000', transparent: true, opacity: 0.35 }),
+  )
+  return new THREE.Group().add(mesh, edges)
+}
+
 /** パーツの背面に、パーツの原点に合わせた1単位のマス目を置く。 */
-function unitGrid(geometry: THREE.BufferGeometry): THREE.Object3D {
-  geometry.computeBoundingBox()
-  const box = geometry.boundingBox!
+function unitGrid(object: THREE.Object3D): THREE.Object3D {
+  const box = new THREE.Box3().setFromObject(object)
   const pad = 1
   const [x0, x1] = [Math.floor(box.min.x) - pad, Math.ceil(box.max.x) + pad]
   const [y0, y1] = [Math.floor(box.min.y) - pad, Math.ceil(box.max.y) + pad]
@@ -91,68 +111,81 @@ function unitGrid(geometry: THREE.BufferGeometry): THREE.Object3D {
   return grid
 }
 
-/** 接続点（custom パーツに明示されたもの）を点と矢印で示す。 */
+/** 接続点を示す。凸は黒い点、凹は白い点（どちらも向きの矢印つき）、穴は輪。 */
 function connectorMarkers(part: Part): THREE.Object3D {
   const group = new THREE.Group()
-  if (part.kind !== 'custom') return group
   const z = part.size[2] + 0.02
-  for (const c of part.connectors ?? []) {
-    const dot = new THREE.Mesh(
-      new THREE.CircleGeometry(0.12, 24),
-      new THREE.MeshBasicMaterial({ color: '#111111' }),
-    )
-    dot.position.set(c.pos[0], c.pos[1], z)
-    group.add(dot)
-    if (c.dir) {
-      const dir = new THREE.Vector3(c.dir[0], c.dir[1], 0).normalize()
-      group.add(new THREE.ArrowHelper(dir, dot.position, 0.9, '#111111', 0.3, 0.2))
+  const black = new THREE.MeshBasicMaterial({ color: '#111111' })
+  const white = new THREE.MeshBasicMaterial({ color: '#ffffff' })
+  for (const c of connectorsOf(part)) {
+    const position = new THREE.Vector3(c.pos.x, c.pos.y, z)
+    if (c.type === 'hole') {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.18, 24), black)
+      ring.position.copy(position)
+      group.add(ring)
+      continue
     }
+    const outline = new THREE.Mesh(new THREE.CircleGeometry(0.16, 24), black)
+    outline.position.copy(position)
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.11, 24), c.type === 'tab' ? black : white)
+    dot.position.copy(position).setZ(z + 0.01)
+    group.add(outline, dot, new THREE.ArrowHelper(c.dir, position, 0.8, '#111111', 0.28, 0.18))
   }
   return group
 }
 
-function frame(geometry: THREE.BufferGeometry) {
-  geometry.computeBoundingSphere()
-  const { center, radius } = geometry.boundingSphere!
-  const distance = (radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.25
-  controls.target.copy(center)
-  camera.position.copy(center).add(new THREE.Vector3(0.2, 0.15, 1).normalize().multiplyScalar(distance))
+function frame() {
+  const box = new THREE.Box3().setFromObject(stage)
+  if (box.isEmpty()) return
+  const sphere = box.getBoundingSphere(new THREE.Sphere())
+  const distance = (sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.1
+  controls.target.copy(sphere.center)
+  camera.position
+    .copy(sphere.center)
+    .add(new THREE.Vector3(0.2, 0.15, 1).normalize().multiplyScalar(distance))
   controls.update()
 }
 
 function renderList() {
   listEl.replaceChildren()
-  const title = document.createElement('h1')
-  title.textContent = `パーツ ${parts.length}種`
-  listEl.append(title)
-  for (const loaded of parts) {
-    const button = document.createElement('button')
-    button.className = loaded === selected ? 'selected' : ''
-    const name = document.createElement('span')
-    name.textContent = loaded.part ? `${Number(loaded.part.number)}番` : loaded.file
-    const meta = document.createElement('span')
-    meta.className = 'meta'
-    if (loaded.errors.length > 0) {
-      meta.textContent = 'エラー'
-      meta.classList.add('error')
-    } else if (loaded.part) {
-      meta.textContent = loaded.part.kind
+  const section = (title: string, kind: Item['kind']) => {
+    const heading = document.createElement('h1')
+    heading.textContent = title
+    listEl.append(heading)
+    for (const item of items.filter((i) => i.kind === kind)) {
+      const button = document.createElement('button')
+      button.className = item === selected ? 'selected' : ''
+      const name = document.createElement('span')
+      const meta = document.createElement('span')
+      meta.className = 'meta'
+      if (item.kind === 'part') {
+        const part = item.loaded.part
+        name.textContent = part ? `${Number(part.number)}番` : item.loaded.file
+        meta.textContent = part?.kind ?? ''
+      } else {
+        name.textContent = item.loaded.file.replace('.yaml', '')
+      }
+      if (item.loaded.errors.length > 0) {
+        meta.textContent = 'エラー'
+        meta.classList.add('error')
+      }
+      button.append(name, meta)
+      button.addEventListener('click', () => show(item))
+      listEl.append(button)
     }
-    button.append(name, meta)
-    button.addEventListener('click', () => showPart(loaded))
-    listEl.append(button)
   }
+  if (models.length > 0) section('モデル', 'model')
+  section('パーツ', 'part')
 }
 
 function renderInfo() {
   infoEl.replaceChildren()
   if (!selected) return
-  const part = selected.part
 
-  if (part) {
+  if (selected.kind === 'part' && selected.loaded.part) {
     const swatches = document.createElement('div')
     swatches.id = 'swatches'
-    for (const code of part.colors ?? []) {
+    for (const code of selected.loaded.part.colors ?? []) {
       const color = common.colors[code]
       if (!color) continue
       const button = document.createElement('button')
@@ -161,7 +194,7 @@ function renderInfo() {
       button.className = code === colorCode ? 'selected' : ''
       button.addEventListener('click', () => {
         colorCode = code
-        showPart(selected!, true)
+        show(selected!, true)
       })
       swatches.append(button)
     }
@@ -170,17 +203,18 @@ function renderInfo() {
 
   const errors = document.createElement('ul')
   errors.id = 'errors'
-  for (const message of selected.errors) {
+  for (const message of selected.loaded.errors) {
     const li = document.createElement('li')
     li.textContent = message
     errors.append(li)
   }
   infoEl.append(errors)
+  infoEl.hidden = infoEl.textContent === '' && !infoEl.querySelector('button')
 }
 
 window.addEventListener('resize', resize)
 resize()
 
-// YAML 保存後の再読み込みでも同じパーツを開き直せるよう、選択は URL のハッシュに持つ。
-const initial = parts.find((p) => p.file === `${location.hash.slice(1)}.yaml`) ?? parts[0]
-if (initial) showPart(initial)
+// YAML 保存後の再読み込みでも同じものを開き直せるよう、選択は URL のハッシュに持つ。
+const initial = items.find((i) => itemKey(i) === location.hash.slice(1)) ?? items[0]
+if (initial) show(initial)

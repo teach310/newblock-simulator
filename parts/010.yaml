@@ -20,7 +20,7 @@ holes:
 
 # 接続点。pos は接続部の中心。大きさは _common.yaml の標準寸法。
 connectors:
-  - { id: hole, type: hole, pos: [0, 0], rot_deg: 0 }
+  - { type: hole, pos: [0, 0], rot_deg: 0 }
 
 colors: [y]
 
