@@ -1,0 +1,19 @@
+number: "006"
+kind: grid
+size: [5, 5, 1]   # 横・縦・奥行（単位）
+
+# 正面から見たマス。# = 埋まり、. = 空き。1行目が上。
+# 井の字形。4辺とも、2本の凸の間に凹がある。
+shape: |
+  .#.#.
+  #####
+  .#.#.
+  #####
+  .#.#.
+
+colors: [r, b, y, g, w]
+
+source:
+  url: https://item.rakuten.co.jp/gakkensf/zp84007/
+  official_size_mm: [70, 70, 15]
+  shape_from: 公式商品写真

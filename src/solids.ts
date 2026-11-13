@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { partShapes } from './geometry'
-import type { Part } from './parts'
+import { gridPegs, type Part, type Vec2 } from './parts'
 
 /** 位置の決まったパーツ。models.ts の PlacedPart のうち、ここで使う部分。 */
 interface Placed {
@@ -23,8 +23,18 @@ interface Polygon {
   holes: THREE.Vector2[][]
 }
 
+/** 八角形の凸。center はマスの中心、dir は軸の向き。 */
+interface Peg {
+  center: Vec2
+  dir: Vec2
+}
+
 interface Solid {
+  /** 板の部分の輪郭。八角形の凸は含まない。 */
   polygons: Polygon[]
+  pegs: Peg[]
+  /** 外寸の計算に使う、凸も含めた輪郭の点。 */
+  outline: THREE.Vector2[]
   depth: number
   /** 立体の内側に等間隔で置いた標本点（ローカル座標）。 */
   samples: THREE.Vector3[]
@@ -42,23 +52,40 @@ function solidOf(part: Part): Solid {
   const cached = cache.get(part.number)
   if (cached) return cached
 
-  const polygons = partShapes(part).map((shape) => {
+  const polygons = partShapes(part, false).map((shape) => {
     const { shape: outer, holes } = shape.extractPoints(24)
     return { outer, holes }
   })
+  const pegs: Peg[] =
+    part.kind === 'grid' ? gridPegs(part).map(({ x, y, dir }) => ({ center: [x + 0.5, y + 0.5], dir })) : []
+  const outline = partShapes(part).flatMap((shape) => shape.extractPoints(24).shape)
   const depth = part.size[2]
-  const box = new THREE.Box2().setFromPoints(polygons.flatMap((p) => p.outer))
-  const samples: THREE.Vector3[] = []
+  const box = new THREE.Box2().setFromPoints(outline)
+  const box3 = new THREE.Box3(new THREE.Vector3(box.min.x, box.min.y, 0), new THREE.Vector3(box.max.x, box.max.y, depth))
+  const solid: Solid = { polygons, pegs, outline, depth, samples: [], sphere: box3.getBoundingSphere(new THREE.Sphere()) }
   for (let x = Math.floor(box.min.x) + STEP / 2; x < box.max.x; x += STEP) {
     for (let y = Math.floor(box.min.y) + STEP / 2; y < box.max.y; y += STEP) {
-      if (!inside(polygons, x, y)) continue
-      for (let z = STEP / 2; z < depth; z += STEP) samples.push(new THREE.Vector3(x, y, z))
+      for (let z = STEP / 2; z < depth; z += STEP) {
+        if (inSolid(solid, x, y, z)) solid.samples.push(new THREE.Vector3(x, y, z))
+      }
     }
   }
-  const box3 = new THREE.Box3(new THREE.Vector3(box.min.x, box.min.y, 0), new THREE.Vector3(box.max.x, box.max.y, depth))
-  const solid = { polygons, depth, samples, sphere: box3.getBoundingSphere(new THREE.Sphere()) }
   cache.set(part.number, solid)
   return solid
+}
+
+/** ローカル座標の点が立体の内側にあるか。 */
+function inSolid(solid: Solid, x: number, y: number, z: number): boolean {
+  if (z <= 0 || z >= solid.depth) return false
+  if (inside(solid.polygons, x, y)) return true
+  // 八角柱: 軸方向は ±0.5、断面は向かい合う面の間隔が1の正八角形。
+  return solid.pegs.some(({ center, dir }) => {
+    const [dx, dy] = [x - center[0], y - center[1]]
+    const along = Math.abs(dx * dir[0] + dy * dir[1])
+    const u = Math.abs(dy * dir[0] - dx * dir[1])
+    const v = Math.abs(z - solid.depth / 2)
+    return along < 0.5 && u < 0.5 && v < 0.5 && u + v < Math.SQRT1_2
+  })
 }
 
 /** パーツ同士の重なりを探す。実形状（輪郭を厚みぶん押し出した立体）で判定する。 */
@@ -79,7 +106,7 @@ export function findOverlaps(placed: Placed[]): Overlap[] {
       let count = 0
       for (const sample of solidA.samples) {
         point.copy(sample).applyMatrix4(aToB)
-        if (point.z <= 0 || point.z >= solidB.depth || !inside(solidB.polygons, point.x, point.y)) continue
+        if (!inSolid(solidB, point.x, point.y, point.z)) continue
         sum.add(sample)
         count++
       }
@@ -96,12 +123,10 @@ export function boundingSize(placed: Placed[]): THREE.Vector3 {
   const box = new THREE.Box3()
   const point = new THREE.Vector3()
   for (const { part, matrix } of placed) {
-    const { polygons, depth } = solidOf(part)
-    for (const { outer } of polygons) {
-      for (const p of outer) {
-        box.expandByPoint(point.set(p.x, p.y, 0).applyMatrix4(matrix))
-        box.expandByPoint(point.set(p.x, p.y, depth).applyMatrix4(matrix))
-      }
+    const { outline, depth } = solidOf(part)
+    for (const p of outline) {
+      box.expandByPoint(point.set(p.x, p.y, 0).applyMatrix4(matrix))
+      box.expandByPoint(point.set(p.x, p.y, depth).applyMatrix4(matrix))
     }
   }
   return box.isEmpty() ? new THREE.Vector3() : box.getSize(new THREE.Vector3())

@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { connectorsOf } from './connectors'
 import { partEdges, partGeometry } from './geometry'
 import { models, type LoadedModel } from './models'
 import { common, parts, type LoadedPart, type Part } from './parts'
@@ -60,7 +59,7 @@ function show(item: Item, keepCamera = false) {
     if (part && item.loaded.errors.length === 0) {
       if (!colorCode || !part.colors.includes(colorCode)) colorCode = part.colors[0]
       const object = partObject(part, colorCode)
-      stage.add(object, unitGrid(object), connectorMarkers(part))
+      stage.add(object, unitGrid(object))
     }
   } else {
     for (const placed of item.loaded.placed) {
@@ -109,29 +108,6 @@ function unitGrid(object: THREE.Object3D): THREE.Object3D {
   const grid = new THREE.LineSegments(lines, new THREE.LineBasicMaterial({ color: '#b6bcc6' }))
   grid.position.z = -0.02
   return grid
-}
-
-/** 接続点を示す。凸は黒い点、凹は白い点（どちらも向きの矢印つき）、穴は輪。 */
-function connectorMarkers(part: Part): THREE.Object3D {
-  const group = new THREE.Group()
-  const z = part.size[2] + 0.02
-  const black = new THREE.MeshBasicMaterial({ color: '#111111' })
-  const white = new THREE.MeshBasicMaterial({ color: '#ffffff' })
-  for (const c of connectorsOf(part)) {
-    const position = new THREE.Vector3(c.pos.x, c.pos.y, z)
-    if (c.type === 'hole') {
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.18, 24), black)
-      ring.position.copy(position)
-      group.add(ring)
-      continue
-    }
-    const outline = new THREE.Mesh(new THREE.CircleGeometry(0.16, 24), black)
-    outline.position.copy(position)
-    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.11, 24), c.type === 'tab' ? black : white)
-    dot.position.copy(position).setZ(z + 0.01)
-    group.add(outline, dot, new THREE.ArrowHelper(c.dir, position, 0.8, '#111111', 0.28, 0.18))
-  }
-  return group
 }
 
 function frame() {

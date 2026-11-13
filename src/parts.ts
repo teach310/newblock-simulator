@@ -48,6 +48,13 @@ export interface Common {
   colors: Record<string, { name: string; hex: string; clear?: boolean }>
 }
 
+const NEIGHBORS: Vec2[] = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+]
+
 // parts/*.yaml を丸ごと読み込む。YAML を保存すると Vite がページを再読み込みする。
 const files = import.meta.glob('../parts/*.yaml', {
   query: '?raw',
@@ -89,6 +96,37 @@ export function gridRows(part: GridPart): string[] {
     .filter((r) => r.length > 0)
 }
 
+/**
+ * shape のマスを、左下を原点・y 上向きの座標で引けるようにする。
+ * o は八角形の凸（穴の中で 45° 刻みに回せる軸）で、埋まりマスとして数える。
+ */
+export function gridCells(part: GridPart) {
+  const rows = gridRows(part)
+  const h = rows.length
+  const w = Math.max(0, ...rows.map((r) => r.length))
+  const at = (x: number, y: number) => rows[h - 1 - y]?.[x]
+  return {
+    w,
+    h,
+    filled: (x: number, y: number) => at(x, y) === '#' || at(x, y) === 'o',
+    peg: (x: number, y: number) => at(x, y) === 'o',
+  }
+}
+
+/** 八角形の凸の一覧。x, y はマスの左下、dir は突き出す向き。 */
+export function gridPegs(part: GridPart): { x: number; y: number; dir: Vec2 }[] {
+  const { w, h, filled, peg } = gridCells(part)
+  const pegs: { x: number; y: number; dir: Vec2 }[] = []
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!peg(x, y)) continue
+      const sides = NEIGHBORS.filter(([dx, dy]) => filled(x + dx, y + dy))
+      if (sides.length === 1) pegs.push({ x, y, dir: [-sides[0][0], -sides[0][1]] })
+    }
+  }
+  return pegs
+}
+
 function validate(part: Part, file: string): string[] {
   const errors: string[] = []
   if (`${part.number}.yaml` !== file) {
@@ -109,8 +147,12 @@ function validate(part: Part, file: string): string[] {
       if (row.length !== part.size[0]) {
         errors.push(`shape の ${i + 1} 行目は ${row.length} マスだが size の横は ${part.size[0]}`)
       }
-      if (/[^#.]/.test(row)) errors.push(`shape の ${i + 1} 行目に # と . 以外の文字がある`)
+      if (/[^#.o]/.test(row)) errors.push(`shape の ${i + 1} 行目に # . o 以外の文字がある`)
     })
+    const pegCount = rows.join('').split('o').length - 1
+    if (gridPegs(part).length !== pegCount) {
+      errors.push('shape の o（八角形の凸）は、隣の埋まりマスが1つだけの位置に置く')
+    }
   } else if (part.kind === 'custom') {
     if (!Array.isArray(part.outline) || part.outline.length < 3) {
       errors.push('outline は3点以上必要')

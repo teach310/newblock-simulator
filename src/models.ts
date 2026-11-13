@@ -158,6 +158,11 @@ function jointTransform(socketPart: Part, plugPart: Part, joint: JointSpec): THR
   const plug = findPlug(plugPart, joint.plug.at, joint.plug.dir)
   const via = joint.via ?? (socket.type === 'slot' ? 'open' : 'front')
   if (via === 'open' && socket.type === 'hole') throw new Error('穴には via: open で入れられない（front か back）')
+  // 四角い凸は 90° 刻み、八角形の凸は 45° 刻みでしか差せない。
+  const rollStep = plug.round ? 45 : 90
+  if ((joint.roll ?? 0) % rollStep !== 0) {
+    throw new Error(`roll: ${joint.roll} は指定できない。この凸は ${rollStep} 刻み`)
+  }
 
   // 入口の座標系: x = 入ってくる側を向く軸、z = roll の基準になる向き。
   const normal = new THREE.Vector3(0, 0, 1)

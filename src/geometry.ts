@@ -1,22 +1,39 @@
 import * as THREE from 'three'
-import { gridRows, type CustomPart, type GridPart, type Part, type Vec2 } from './parts'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { gridCells, gridPegs, type CustomPart, type GridPart, type Part, type Vec2 } from './parts'
 
 /**
  * パーツを正面から見た輪郭（単位座標、y 上向き）を返す。
  * grid は shape の左下を原点、custom は YAML に書かれた座標そのまま。
  */
-export function partShapes(part: Part): THREE.Shape[] {
-  return part.kind === 'grid' ? gridShapes(part) : [customShape(part)]
+export function partShapes(part: Part, withPegs = true): THREE.Shape[] {
+  return part.kind === 'grid' ? gridShapes(part, withPegs) : [customShape(part)]
 }
 
-/** 輪郭を奥行（size[2]）ぶん押し出した立体。z は 0 から奥行まで。 */
+/** 輪郭を奥行（size[2]）ぶん押し出した立体。z は 0 から奥行まで。八角形の凸は八角柱にする。 */
 export function partGeometry(part: Part): THREE.BufferGeometry {
-  return new THREE.ExtrudeGeometry(partShapes(part), {
+  const body = new THREE.ExtrudeGeometry(partShapes(part, false), {
     depth: part.size[2],
     bevelEnabled: false,
     curveSegments: 48,
   })
+  const pegs = part.kind === 'grid' ? gridPegs(part) : []
+  if (pegs.length === 0) return body
+  const z = part.size[2] / 2
+  return mergeGeometries([
+    body,
+    ...pegs.map(({ x, y, dir }) =>
+      // 面が上下左右を向く八角柱を、軸が突き出す向きになるよう寝かせる。
+      new THREE.CylinderGeometry(PEG_RADIUS, PEG_RADIUS, 1, 8, 1, false, Math.PI / 8)
+        .toNonIndexed()
+        .rotateZ(Math.atan2(dir[1], dir[0]) - Math.PI / 2)
+        .translate(x + 0.5, y + 0.5, z),
+    ),
+  ])
 }
+
+// 八角形の凸の外接円の半径。向かい合う面の間隔が1単位になる。
+const PEG_RADIUS = 0.5 / Math.cos(Math.PI / 8)
 
 /**
  * 立体の稜線。前面・背面の輪郭と、角の位置の奥行方向の線。
@@ -27,7 +44,7 @@ export function partEdges(part: Part): THREE.BufferGeometry {
   const cornerCos = Math.cos(THREE.MathUtils.degToRad(30))
   const positions: number[] = []
 
-  for (const shape of partShapes(part)) {
+  for (const shape of partShapes(part, false)) {
     const { shape: outer, holes } = shape.extractPoints(48)
     for (const raw of [outer, ...holes]) {
       // 始点と終点の重複など、同じ位置が続く点を除く。
@@ -47,16 +64,33 @@ export function partEdges(part: Part): THREE.BufferGeometry {
     }
   }
 
+  // 八角形の凸: 両端の八角形と、軸に沿った8本の線。
+  for (const { x, y, dir } of part.kind === 'grid' ? gridPegs(part) : []) {
+    const corner = (k: number, end: number): [number, number, number] => {
+      const a = Math.PI / 8 + (k * Math.PI) / 4
+      const side = PEG_RADIUS * Math.cos(a)
+      return [
+        x + 0.5 + dir[0] * end - dir[1] * side,
+        y + 0.5 + dir[1] * end + dir[0] * side,
+        depth / 2 + PEG_RADIUS * Math.sin(a),
+      ]
+    }
+    for (let k = 0; k < 8; k++) {
+      positions.push(...corner(k, -0.5), ...corner(k, 0.5))
+      positions.push(...corner(k, 0.5), ...corner(k + 1, 0.5))
+    }
+  }
+
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
   return geometry
 }
 
 // 埋まりマスの境界の辺をたどって、外周と穴のループに分ける。
-function gridShapes(part: GridPart): THREE.Shape[] {
-  const rows = gridRows(part)
-  const h = rows.length
-  const filled = (x: number, y: number) => rows[h - 1 - y]?.[x] === '#'
+function gridShapes(part: GridPart, withPegs: boolean): THREE.Shape[] {
+  const cells = gridCells(part)
+  const { w, h } = cells
+  const filled = (x: number, y: number) => cells.filled(x, y) && (withPegs || !cells.peg(x, y))
 
   // 埋まりマスを左手に見る向き（反時計回り）の辺を集める。
   const next = new Map<string, Vec2[]>()
@@ -65,7 +99,7 @@ function gridShapes(part: GridPart): THREE.Shape[] {
     next.set(k, [...(next.get(k) ?? []), b])
   }
   for (let y = 0; y < h; y++) {
-    for (let x = 0; x < rows[h - 1 - y].length; x++) {
+    for (let x = 0; x < w; x++) {
       if (!filled(x, y)) continue
       if (!filled(x, y - 1)) addEdge([x, y], [x + 1, y])
       if (!filled(x + 1, y)) addEdge([x + 1, y], [x + 1, y + 1])

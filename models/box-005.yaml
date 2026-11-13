@@ -1,0 +1,47 @@
+# 5番2枚を長い壁にした入れ物。
+# 左端は9番（凹で5番の左の凸を受ける）、右端は8番（凸を5番の右の凹に差す）でふさぐ。
+# 底は9番2枚で、凹で5番の下の凸を受ける。
+# 外寸は 横9 × 高さ5 × 奥行7 単位。内側は 横7 × 奥行5 で、底の中央に幅1の隙間がある。
+name: 5番の入れ物
+
+parts:
+  - { id: front, part: "005", color: w }
+  - { id: back, part: "005", color: w }
+  - { id: capL, part: "009", color: b }
+  - { id: capR, part: "008", color: b }
+  - { id: floor1, part: "009", color: y }
+  - { id: floor2, part: "009", color: y }
+
+joints:
+  # 右端: 8番の両端の凸を、前後の5番の右の凹に差す
+  - socket: { part: front, at: [8.5, 2.5] }
+    plug: { part: capR, at: [0.5, 1.5] }
+    via: back
+  - socket: { part: back, at: [8.5, 2.5] }
+    plug: { part: capR, at: [6.5, 1.5] }
+    via: front
+
+  # 左端: 9番を立て、両端の凹で前後の5番の左の凸を受ける
+  - socket: { part: capL, at: [0.5, 1.5] }
+    plug: { part: front, at: [0.5, 2.5] }
+    via: front
+  - socket: { part: capL, at: [6.5, 1.5] }
+    plug: { part: back, at: [0.5, 2.5] }
+    via: front
+    roll: 180
+
+  # 底: 9番を寝かせ、両端の凹で前後の5番の下の凸を受ける
+  - socket: { part: floor1, at: [0.5, 1.5] }
+    plug: { part: front, at: [2.5, 0.5] }
+    via: front
+  - socket: { part: floor1, at: [6.5, 1.5] }
+    plug: { part: back, at: [2.5, 0.5] }
+    via: front
+    roll: 180
+  - socket: { part: floor2, at: [0.5, 1.5] }
+    plug: { part: front, at: [6.5, 0.5] }
+    via: front
+  - socket: { part: floor2, at: [6.5, 1.5] }
+    plug: { part: back, at: [6.5, 0.5] }
+    via: front
+    roll: 180

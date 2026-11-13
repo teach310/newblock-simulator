@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { gridRows, type GridPart, type Part, type Vec2 } from './parts'
+import { gridCells, type GridPart, type Part, type Vec2 } from './parts'
 
 export type ConnectorType = 'tab' | 'slot' | 'hole'
 
@@ -13,6 +13,8 @@ export interface ConnectorFrame {
   pos: THREE.Vector3
   /** 凸が突き出す向き、凹が開いている向き。穴は辺の向き。板の面内の単位ベクトル。 */
   dir: THREE.Vector3
+  /** 八角形の凸。穴や凹に差したとき、軸まわりに 45° 刻みで回せる。 */
+  round?: boolean
 }
 
 /** 向きの指定。grid パーツでは上下左右、custom パーツではベクトルも使える。 */
@@ -46,7 +48,11 @@ export function findSocket(part: Part, at: Vec2): ConnectorFrame {
  * 入る側を位置と向きで探す。dir は相手に入っていく向き。
  * grid は外に面した埋まりマスならどこでもよい。custom は connectors に書いた凸だけ。
  */
-export function findPlug(part: Part, at: Vec2, dirSpec?: DirSpec): { pos: THREE.Vector3; dir: THREE.Vector3 } {
+export function findPlug(
+  part: Part,
+  at: Vec2,
+  dirSpec?: DirSpec,
+): { pos: THREE.Vector3; dir: THREE.Vector3; round: boolean } {
   const z = part.size[2] / 2
   const tabs = connectorsOf(part).filter((c) => c.type === 'tab')
   const tab = tabs.find((c) => matches(part, c.pos, at))
@@ -57,7 +63,7 @@ export function findPlug(part: Part, at: Vec2, dirSpec?: DirSpec): { pos: THREE.
       const list = tabs.map((c) => `[${fmt(c.pos.x)}, ${fmt(c.pos.y)}]`).join(' ')
       throw new Error(`${name(part)}の [${at.join(', ')}] に凸はない（あるのは ${list || 'なし'}）`)
     }
-    return { pos: tab.pos, dir: dir! }
+    return { pos: tab.pos, dir: dir!, round: false }
   }
 
   const { filled } = gridCells(part)
@@ -69,7 +75,7 @@ export function findPlug(part: Part, at: Vec2, dirSpec?: DirSpec): { pos: THREE.
   if (!open.some(([dx, dy]) => Math.abs(dx - dir.x) < TOLERANCE && Math.abs(dy - dir.y) < TOLERANCE)) {
     throw new Error(`${name(part)}の [${at.join(', ')}] は dir の向きが外に面していない（面しているのは ${openLabels || 'なし'}）`)
   }
-  return { pos: new THREE.Vector3(x + 0.5, y + 0.5, z), dir }
+  return { pos: new THREE.Vector3(x + 0.5, y + 0.5, z), dir, round: !!tab?.round }
 }
 
 function toVector(spec: DirSpec): THREE.Vector3 {
@@ -86,22 +92,14 @@ function matches(part: Part, pos: THREE.Vector3, at: Vec2): boolean {
 const name = (part: Part) => `${Number(part.number)}番`
 const fmt = (n: number) => String(+n.toFixed(2))
 
-/** shape のマスを、左下を原点・y 上向きの座標で引けるようにする。 */
-function gridCells(part: GridPart) {
-  const rows = gridRows(part)
-  const h = rows.length
-  const w = Math.max(...rows.map((r) => r.length))
-  return { w, h, filled: (x: number, y: number) => rows[h - 1 - y]?.[x] === '#' }
-}
-
 /**
  * shape のマスから接続点を導出する。
- * - 凸: 埋まりマスで、隣の埋まりマスが1つだけ（1マス突き出ている）
+ * - 凸: 埋まりマスで、隣の埋まりマスが1つだけ（1マス突き出ている）。shape の o は八角形の凸
  * - 凹: 外側とつながった空きマスで、3方を埋まりマスに囲まれている
  * - 穴: 外側とつながっていない空きマス（横長の穴は1マスごとに1つ）
  */
 function gridConnectors(part: GridPart, z: number): ConnectorFrame[] {
-  const { w, h, filled } = gridCells(part)
+  const { w, h, filled, peg } = gridCells(part)
 
   // 1マス外側まで含めた範囲で、外から届く空きマスを塗る。
   const outside = new Set<string>()
@@ -116,7 +114,9 @@ function gridConnectors(part: GridPart, z: number): ConnectorFrame[] {
 
   const result: ConnectorFrame[] = []
   const add = (type: ConnectorType, x: number, y: number, dx: number, dy: number) => {
-    result.push({ type, pos: new THREE.Vector3(x + 0.5, y + 0.5, z), dir: new THREE.Vector3(dx, dy, 0) })
+    const frame: ConnectorFrame = { type, pos: new THREE.Vector3(x + 0.5, y + 0.5, z), dir: new THREE.Vector3(dx, dy, 0) }
+    if (type === 'tab' && peg(x, y)) frame.round = true
+    result.push(frame)
   }
   for (let y = h - 1; y >= 0; y--) {
     for (let x = 0; x < w; x++) {
