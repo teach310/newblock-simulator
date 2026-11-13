@@ -1,0 +1,18 @@
+number: "001"
+kind: grid
+size: [5, 5, 1]   # 横・縦・奥行（単位）
+
+# 正面から見たマス。# = 埋まり、. = 空き。1行目が上。
+shape: |
+  .#.#.
+  .###.
+  ##.##
+  .###.
+  .#.#.
+
+colors: [r, b, y, g, w, lb, cb, lg, o, pk, pp, br, bk]
+
+source:
+  url: https://item.rakuten.co.jp/gakkensf/zp83239/
+  official_size_mm: [65, 70, 13]
+  shape_from: 公式商品写真

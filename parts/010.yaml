@@ -1,0 +1,30 @@
+number: "010"
+kind: custom
+size: [2.86, 2.86, 1]   # 外形のおおよその大きさ（単位）
+
+# 丸。中心に 1×1 の貫通穴がある円盤。
+# 座標は単位、y は上向き。原点は円の中心。
+# 半径は公式寸法（直径 40mm）からの換算で、写真の比率とも一致。
+radius:
+  outer: 1.43
+
+# 輪郭。点 [x, y] を順に直線で結ぶ。arc_to は center を中心とする円弧。
+outline:
+  - [-1.43, 0]
+  - { arc_to: [1.43, 0], center: [0, 0], dir: ccw }
+  - { arc_to: [-1.43, 0], center: [0, 0], dir: ccw }
+
+# 貫通穴。
+holes:
+  - { center: [0, 0], size: [1, 1], rot_deg: 0 }
+
+# 接続点。pos は接続部の中心。大きさは _common.yaml の標準寸法。
+connectors:
+  - { id: hole, type: hole, pos: [0, 0], rot_deg: 0 }
+
+colors: [y]
+
+source:
+  url: https://item.rakuten.co.jp/gakkensf/zp84044/
+  official_size_mm: [40, 40, 15]
+  shape_from: 公式商品写真

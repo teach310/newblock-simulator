@@ -1,0 +1,15 @@
+number: "011"
+kind: grid
+size: [5, 1, 1]   # 横・縦・奥行（単位）
+
+# 棒。断面 1×1 の角棒で、穴に通して使う。
+# 正面から見たマス。# = 埋まり、. = 空き。
+shape: |
+  #####
+
+colors: [w]
+
+source:
+  url: https://item.rakuten.co.jp/gakkensf/zp84044/
+  official_size_mm: [68, 14, 14]   # 長さ 68mm は 4.86 単位。5 単位に丸めている
+  shape_from: 公式商品写真

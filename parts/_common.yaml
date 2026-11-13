@@ -1,0 +1,28 @@
+# 全パーツ共通の定義
+
+# 1単位（凹凸1つ分）の実寸。描画の縮尺にだけ使う。
+# 公式寸法からの逆算値（1番・5番の高さ 70mm ÷ 5単位）。
+unit_mm: 14
+
+# 接続部の標準寸法（単位）。凸・凹・穴はどのパーツでもこの大きさ。
+connector:
+  width: 1
+  depth: 1
+
+# 色コード。公式ストアの画像ファイル名（1_y.jpg など）の略号に合わせている。
+# hex は画面表示用の仮の値。
+colors:
+  r: { name: 赤, hex: "#cc4336" }
+  b: { name: 青, hex: "#2a5caa" }
+  y: { name: 黄, hex: "#e3cb2e" }
+  g: { name: 緑, hex: "#3a9a4a" }
+  w: { name: 白, hex: "#f2f2f2" }
+  lb: { name: 水色, hex: "#7cc4e8" }
+  cb: { name: クリア水色, hex: "#a8dcf0", clear: true }
+  lg: { name: グレー, hex: "#c8c8c8" }
+  o: { name: オレンジ, hex: "#f08a24" }
+  pk: { name: ピンク, hex: "#f29ac0" }
+  # 以下3つは略号からの推定（商品ページで色名を未確認）
+  pp: { name: 紫, hex: "#8a5bb0" }
+  br: { name: 茶, hex: "#7a4a2a" }
+  bk: { name: 黒, hex: "#222222" }

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ニューブロック パーツカタログ</title>
+    <style>
+      :root {
+        --bg: #f4f5f7;
+        --panel: #ffffff;
+        --line: #dcdfe4;
+        --text: #1f2328;
+        --sub: #6b7280;
+        --accent: #2a5caa;
+        --warn: #b3261e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.5 -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+      }
+      #list {
+        background: var(--panel);
+        border-right: 1px solid var(--line);
+        overflow-y: auto;
+      }
+      #list h1 {
+        font-size: 13px;
+        margin: 0;
+        padding: 14px 16px 10px;
+        color: var(--sub);
+        font-weight: 600;
+      }
+      #list button {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        width: 100%;
+        padding: 9px 16px;
+        border: 0;
+        border-left: 3px solid transparent;
+        background: none;
+        font: inherit;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      #list button:hover {
+        background: var(--bg);
+      }
+      #list button.selected {
+        border-left-color: var(--accent);
+        background: var(--bg);
+        font-weight: 600;
+      }
+      #list .meta {
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--sub);
+      }
+      #list .meta.error {
+        color: var(--warn);
+      }
+      #main {
+        position: relative;
+        min-width: 0;
+      }
+      #view {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #info {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        max-width: 260px;
+        padding: 10px 12px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      #swatches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #swatches button {
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        cursor: pointer;
+      }
+      #swatches button.selected {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      #errors {
+        margin: 12px 0 0;
+        padding-left: 18px;
+        color: var(--warn);
+      }
+      #errors:empty {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <nav id="list"></nav>
+    <main id="main">
+      <canvas id="view"></canvas>
+      <aside id="info"></aside>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

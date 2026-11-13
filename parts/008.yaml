@@ -1,0 +1,17 @@
+number: "008"
+kind: grid
+size: [7, 3, 1]   # 横・縦・奥行（単位）
+
+# 正面から見たマス。# = 埋まり、. = 空き。1行目が上。
+# 両端に凸、中央に横3マスの穴がある。
+shape: |
+  .#####.
+  ##...##
+  .#####.
+
+colors: [r, b, y, g, w, cb]
+
+source:
+  url: https://item.rakuten.co.jp/gakkensf/zp84017/
+  official_size_mm: [97, 41, 15]
+  shape_from: 公式商品写真

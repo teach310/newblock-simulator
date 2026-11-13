@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "newblock-simulator",
+  "compatibility_date": "2026-11-01",
+  // 静的アセットのみの Worker。vite build の出力をそのまま配信する。
+  // サーバー側の処理が必要になったら worker/index.ts を作り、"main" を足す。
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

@@ -1,0 +1,19 @@
+number: "005"
+kind: grid
+size: [9, 5, 1]   # 横・縦・奥行（単位）
+
+# 正面から見たマス。# = 埋まり、. = 空き。1行目が上。
+# 左端に凸、右端に凹がある。
+shape: |
+  ..#...#..
+  .########
+  ##.#.#.#.
+  .########
+  ..#...#..
+
+colors: [w, lg]
+
+source:
+  url: https://item.rakuten.co.jp/gakkensf/zp84068/
+  official_size_mm: [125, 70, 15]
+  shape_from: 公式商品写真
