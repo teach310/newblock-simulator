@@ -9,6 +9,7 @@ LEGO の BrickLink Studio のニューブロック版を目指しています。
 - パーツを1つずつ 3D 表示するカタログ画面
 - 「どの接続点同士をつなぐか」で書いたモデル（`models/*.yaml`）の 3D 表示
 - モデルの検証コマンド（接続の指定ミス、つながっていないパーツ、パーツ同士の重なり）
+- URL にモデルを入れて開く機能、角度指定、画像の保存（AI が自分で検証と描画をするための入口）
 
 組立手順の表示はこれから作ります。
 モデルの書き方は `AGENTS.md` と `models/joint-sample.yaml` を参照してください。
@@ -32,6 +33,21 @@ npm run dev
 | `npm run check` | モデルの検証。`npm run check -- cube-001` で1つだけ |
 | `npm run preview` | ビルドして Cloudflare Workers のローカル環境で確認 |
 | `npm run deploy` | ビルドして Cloudflare Workers に公開 |
+
+## AI から使う
+
+AI がモデルの JSON を書き、gzip して base64url にして URL に入れると、検証結果と画像を得られます。
+手順とモデルの形式、パーツ一覧は、サイトの `/llms.txt` にまとめてあります。
+
+```sh
+M=$(gzip -c model.json | base64 | tr -d '\n' | tr '+/' '-_' | tr -d '=')
+# 検証結果（<pre id="report"> の中身）
+chrome --headless --virtual-time-budget=5000 --dump-dom "SITE/#view=report&model=$M"
+# 角度を指定して画像にする
+chrome --headless --window-size=1200,800 --virtual-time-budget=5000 --screenshot=out.png "SITE/#view=image&az=30&el=20&model=$M"
+```
+
+人が見るときは `SITE/#model=$M` を開きます。画面の「モデルを開く」やドラッグ＆ドロップでも JSON を読み込めます。
 
 ## パーツ DB
 

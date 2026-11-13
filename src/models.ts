@@ -56,17 +56,22 @@ const files = import.meta.glob('../models/*.yaml', {
   eager: true,
 }) as Record<string, string>
 
+/** モデルのテキスト（YAML か JSON）を読み、位置を計算して検証する。 */
+export function parseModel(file: string, text: string): LoadedModel {
+  try {
+    const model = parse(text) as Model
+    if (!model || typeof model !== 'object' || !Array.isArray(model.parts)) {
+      throw new Error('parts（使うパーツの一覧）がない')
+    }
+    return { file, name: model.name, ...solve(model) }
+  } catch (e) {
+    return { file, placed: [], errors: [`読み込みエラー: ${(e as Error).message}`] }
+  }
+}
+
 export const models: LoadedModel[] = Object.entries(files)
   .sort(([a], [b]) => a.localeCompare(b))
-  .map(([path, text]) => {
-    const file = path.split('/').pop()!
-    try {
-      const model = parse(text) as Model
-      return { file, name: model.name, ...solve(model) }
-    } catch (e) {
-      return { file, placed: [], errors: [`YAML の構文エラー: ${(e as Error).message}`] }
-    }
-  })
+  .map(([path, text]) => parseModel(path.split('/').pop()!, text))
 
 interface Entry {
   spec: ModelPart

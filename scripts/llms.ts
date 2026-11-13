@@ -1,0 +1,134 @@
+// AI 向けの説明 public/llms.txt を、パーツ DB から生成する。ビルドと開発サーバーの起動時に実行される。
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { connectorsOf } from '../src/connectors'
+import { common, gridRows, parts } from '../src/parts'
+
+const fmt = (n: number) => String(+n.toFixed(2))
+const DIR: Record<string, string> = { '1,0': 'right', '-1,0': 'left', '0,1': 'up', '0,-1': 'down' }
+const dirLabel = (x: number, y: number) => DIR[`${Math.round(x)},${Math.round(y)}`] ?? `[${fmt(x)}, ${fmt(y)}]`
+
+const partSections = parts
+  .filter((p) => p.part && p.errors.length === 0)
+  .map(({ part }) => {
+    const p = part!
+    const connectors = connectorsOf(p)
+    const list = (type: string, withDir: boolean) =>
+      connectors
+        .filter((c) => c.type === type)
+        .map((c) => `[${fmt(c.pos.x)}, ${fmt(c.pos.y)}]${withDir ? ` ${dirLabel(c.dir.x, c.dir.y)}` : ''}${c.round ? '（八角形）' : ''}`)
+        .join('、') || 'なし'
+    const lines = [
+      `### part: "${p.number}"（${Number(p.number)}番）`,
+      `大きさ ${p.size.join(' × ')} 単位。色 ${p.colors.join(', ')}`,
+    ]
+    if (p.kind === 'grid') lines.push('```', ...gridRows(p), '```')
+    else lines.push('マス目に沿わない形（カーブや円）。plug にできるのは下の凸だけ。')
+    lines.push(
+      `- 凹（位置と開いている向き）: ${list('slot', true)}`,
+      `- 穴: ${list('hole', false)}`,
+      `- 凸（位置と突き出す向き）: ${list('tab', true)}`,
+    )
+    return lines.join('\n')
+  })
+  .join('\n\n')
+
+const colors = Object.entries(common.colors)
+  .map(([code, c]) => `${code}=${c.name}`)
+  .join('、')
+
+const text = `# ニューブロック シミュレーター
+
+学研ニューブロックの作品を、接続の指定だけで書いて 3D 表示・検証するツール。
+AI がモデルを JSON で書き、URL に入れてブラウザで開くと、検証結果と画像が得られる。サーバーには何も保存しない。
+
+以下、SITE はこのファイルが置かれているサイトの URL（末尾の /llms.txt を除いたもの）。
+
+## 手順
+
+1. 下の形式でモデルの JSON を書く。
+2. JSON を gzip し、base64url（base64 の + / を - _ に変え、末尾の = を省く）にする。
+   \`M=$(gzip -c model.json | base64 | tr -d '\\n' | tr '+/' '-_' | tr -d '=')\`
+   gzip しない base64url も読めるが、URL が長くなる。
+3. 検証する。\`SITE/#view=report&model=$M\` をヘッドレスブラウザで開き、\`<pre id="report">\` の中身を読む。
+   \`chrome --headless --virtual-time-budget=5000 --dump-dom "SITE/#view=report&model=$M"\`
+   最後の行が「問題なし」になるまで JSON を直す。✗ の行がエラー。外寸が想定どおりかも確かめる。
+4. 画像にする。\`SITE/#view=image&az=30&el=20&model=$M\` のスクリーンショットを撮る。
+   \`chrome --headless --window-size=1200,800 --virtual-time-budget=5000 --screenshot=out.png "SITE/#view=image&az=30&el=20&model=$M"\`
+5. 人に見せるときは \`SITE/#model=$M\` を渡す。回して見たり、画像を保存したりできる。
+
+URL の # 以降の項目:
+
+- \`model\`: モデルの JSON（YAML も可）を gzip して base64url にしたもの
+- \`az\`: カメラの左右の角度（度）。0 が最初のパーツの正面、正の値で右へ回り込む。180 で真後ろ
+- \`el\`: カメラの上下の角度（度）。正の値で上から見下ろす。-89〜89
+- \`view\`: \`image\` = 3D だけを表示、\`report\` = 検証結果のテキストだけを表示。省略すると通常の画面
+
+## モデルの形式
+
+\`\`\`json
+{
+  "name": "作品名",
+  "parts": [
+    { "id": "base", "part": "005", "color": "w" },
+    { "id": "cross", "part": "009", "color": "y" }
+  ],
+  "joints": [
+    {
+      "socket": { "part": "base", "at": [8.5, 2.5] },
+      "plug": { "part": "cross", "at": [1.5, 1.5], "dir": "left" },
+      "roll": 90
+    }
+  ]
+}
+\`\`\`
+
+- \`parts\`: 使うパーツ。\`id\` は自由な名前、\`part\` はパーツ番号（3桁の文字列）、\`color\` は色コード。
+- \`joints\`: 接続。パーツの置き場所の座標は書かない。最初のパーツを原点に置き、接続をたどって残りの位置を計算する。
+  全パーツが最初のパーツからつながっていること。
+
+接続はすべて「受ける側（socket）の空きマスに、入る側（plug）の埋まりマスが1マス収まる」で表す。
+
+- \`socket.at\`: 受ける側の凹（縁の切り欠き）か穴（貫通穴）の位置。
+- \`plug.at\`: 入る側の埋まりマスの位置。凸に限らず、外に面した埋まりマスならどこでもよい
+  （凹は幅1マスなので、厚み1の板の縁のどこにでもはさめる）。
+- \`plug.dir\`: そのマスが相手に入っていく向き。\`left\` / \`right\` / \`up\` / \`down\`。凸なら省略でき、突き出す向きになる。
+- \`via\`: どこから入るか。\`open\` = 凹の開いた側から（凹の既定）、\`front\` / \`back\` = 板の表 / 裏から（穴の既定は \`front\`）。
+  表は z の大きい側で、パーツ一覧の図を見ている側。
+- \`roll\`: 入る軸まわりの回転（度）。四角い凸は 90 刻み、八角形の凸は 45 刻み。
+  \`via: open\` では 0 で2枚が同じ平面、180 で裏返し、90 / 270 で直角。
+  \`front\` / \`back\` では、0 で入る側の板の表が凹の開いている向き（穴は右）を向く。
+- \`slide\`: さらに奥へ押し込む量（単位）。棒（011）を穴に通して途中で止めるときに使う。
+
+座標は、パーツ一覧の図の**左下が原点、x は右、y は上**、1マスが1単位。マスの中心を書く（左下のマスは [0.5, 0.5]）。
+図は上の行から書いてあるので、上から r 行目（0始まり）・左から c 列目のマスは [c + 0.5, 行数 - 1 - r + 0.5]。
+長さの単位は凹凸1つ分（約 ${common.unit_mm}mm）。板の厚みも1単位。
+
+つなぎ方と指定の対応:
+
+| つなぎ方 | socket | plug | 指定 |
+|---|---|---|---|
+| 凸を凹へ、同じ平面で | 凹 | 凸 | なし |
+| 凹で板の縁をはさむ | 凹 | 縁のマス、dir は縁の外向き | roll: 90 か 270 |
+| 凹同士を直角に交差 | 凹 | 相手の凹の奥のマス、dir は相手の凹が開く向き | roll: 90 か 270 |
+| 凸を凹や穴へ直角に差す | 凹・穴 | 凸 | via: front か back、roll |
+| 棒を穴に通す | 穴 | 棒の端 | via、slide |
+
+向きの指定（via, roll）は間違えやすい。接続として成立して重なりもない間違いはエラーにならないので、
+検証結果の外寸と画像で確かめること。
+
+## 色コード
+
+${colors}
+
+パーツごとに使える色が決まっている（下の一覧）。
+
+## パーツ一覧
+
+図は正面（表）から見た形。# = 埋まり、. = 空き、o = 断面が八角形の凸（穴に差すと 45° 刻みで回せる）。
+
+${partSections}
+`
+
+mkdirSync('public', { recursive: true })
+writeFileSync('public/llms.txt', text)
+console.log(`public/llms.txt を生成（${parts.length}パーツ）`)

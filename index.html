@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ニューブロック パーツカタログ</title>
+    <title>ニューブロック シミュレーター</title>
     <style>
       :root {
         --bg: #f4f5f7;
@@ -45,6 +45,7 @@
         display: flex;
         justify-content: space-between;
         align-items: baseline;
+        gap: 8px;
         width: 100%;
         padding: 9px 16px;
         border: 0;
@@ -64,6 +65,7 @@
         font-weight: 600;
       }
       #list .meta {
+        flex: none;
         font-size: 12px;
         font-weight: 400;
         color: var(--sub);
@@ -84,16 +86,53 @@
         position: absolute;
         top: 16px;
         right: 16px;
-        max-width: 260px;
+        max-width: 300px;
         padding: 10px 12px;
         background: var(--panel);
         border: 1px solid var(--line);
         border-radius: 8px;
       }
+      #toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      #toolbar label {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--sub);
+        font-size: 12px;
+      }
+      #toolbar input[type='number'] {
+        width: 56px;
+        padding: 4px 6px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        font: inherit;
+        color: var(--text);
+      }
+      #toolbar button {
+        padding: 5px 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--panel);
+        font: inherit;
+        color: var(--text);
+        cursor: pointer;
+      }
+      #toolbar button:hover {
+        background: var(--bg);
+      }
       #swatches {
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
+        margin-top: 10px;
+      }
+      #swatches:empty {
+        display: none;
       }
       #swatches button {
         width: 24px;
@@ -108,12 +147,39 @@
         outline-offset: 2px;
       }
       #errors {
-        margin: 12px 0 0;
+        margin: 10px 0 0;
         padding-left: 18px;
         color: var(--warn);
       }
       #errors:empty {
         display: none;
+      }
+      #report {
+        display: none;
+      }
+
+      /* view=image: 3D だけを画面いっぱいに出す（スクリーンショット用）。 */
+      body[data-view='image'] {
+        grid-template-columns: 1fr;
+      }
+      body[data-view='image'] #list,
+      body[data-view='image'] #info {
+        display: none;
+      }
+      /* view=report: 検証結果のテキストだけを出す。 */
+      body[data-view='report'] {
+        display: block;
+      }
+      body[data-view='report'] #list,
+      body[data-view='report'] #main {
+        display: none;
+      }
+      body[data-view='report'] #report {
+        display: block;
+        margin: 0;
+        padding: 16px;
+        font: 14px/1.6 ui-monospace, Menlo, monospace;
+        white-space: pre-wrap;
       }
     </style>
   </head>
@@ -121,8 +187,19 @@
     <nav id="list"></nav>
     <main id="main">
       <canvas id="view"></canvas>
-      <aside id="info"></aside>
+      <aside id="info">
+        <div id="toolbar">
+          <label>左右 <input id="az" type="number" step="15" /></label>
+          <label>上下 <input id="el" type="number" step="15" min="-89" max="89" /></label>
+          <button id="save" type="button">画像を保存</button>
+          <button id="open" type="button">モデルを開く</button>
+          <input id="file" type="file" accept=".json,.yaml,.yml" hidden />
+        </div>
+        <div id="swatches"></div>
+        <ul id="errors"></ul>
+      </aside>
     </main>
+    <pre id="report"></pre>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
