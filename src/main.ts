@@ -68,8 +68,11 @@ function resize() {
   const { clientWidth: w, clientHeight: h } = canvas.parentElement!
   if (w === 0 || h === 0) return
   renderer.setSize(w, h, false)
+  const aspectChanged = Math.abs(camera.aspect - w / h) > 0.01
   camera.aspect = w / h
   camera.updateProjectionMatrix()
+  // 画面の向きや大きさが変わったら、全体が収まるように距離を取り直す。
+  if (aspectChanged && selected) frame()
   render()
 }
 
@@ -142,7 +145,10 @@ function frame() {
   const box = new THREE.Box3().setFromObject(stage)
   if (box.isEmpty()) return
   const sphere = box.getBoundingSphere(new THREE.Sphere())
-  const distance = (sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.1
+  // 縦長の画面では横の画角のほうが狭いので、狭いほうに収まる距離にする。
+  const halfV = THREE.MathUtils.degToRad(camera.fov / 2)
+  const halfH = Math.atan(Math.tan(halfV) * camera.aspect)
+  const distance = (sphere.radius / Math.sin(Math.min(halfV, halfH))) * 1.1
   controls.target.copy(sphere.center)
   placeCamera(distance)
 }
@@ -208,6 +214,8 @@ function renderList() {
       button.append(name, meta)
       button.addEventListener('click', () => show(item))
       listEl.append(button)
+      // 一覧が横スクロールの帯になる狭い画面でも、選択中の項目が見えるようにする。
+      if (item === selected) queueMicrotask(() => button.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
     }
   }
   section('モデル', 'model')

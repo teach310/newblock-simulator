@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>ニューブロック シミュレーター</title>
     <style>
       :root {
@@ -156,6 +156,66 @@
       }
       #report {
         display: none;
+      }
+
+      /* スマホなど幅の狭い画面: 一覧を上の横スクロールの帯に、操作パネルを下に置く。 */
+      @media (max-width: 700px) {
+        body {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
+          height: 100dvh;
+        }
+        #list {
+          display: flex;
+          align-items: stretch;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+          overflow-x: auto;
+          overflow-y: hidden;
+          -webkit-overflow-scrolling: touch;
+        }
+        #list h1 {
+          flex: none;
+          align-self: center;
+          padding: 0 4px 0 14px;
+          font-size: 12px;
+        }
+        #list button {
+          flex: none;
+          width: auto;
+          padding: 12px 10px;
+          border-left: 0;
+          border-bottom: 3px solid transparent;
+          white-space: nowrap;
+        }
+        #list button.selected {
+          border-bottom-color: var(--accent);
+        }
+        #list .meta:not(.error) {
+          display: none;
+        }
+        #main {
+          min-height: 0;
+        }
+        #info {
+          top: auto;
+          left: 8px;
+          right: 8px;
+          bottom: calc(8px + env(safe-area-inset-bottom));
+          max-width: none;
+        }
+        #toolbar {
+          justify-content: space-between;
+        }
+        /* 16px 未満だと iOS が入力時に画面を拡大する。 */
+        #toolbar input[type='number'],
+        #toolbar button {
+          font-size: 16px;
+        }
+        #errors {
+          max-height: 30vh;
+          overflow-y: auto;
+        }
       }
 
       /* view=image: 3D だけを画面いっぱいに出す（スクリーンショット用）。 */
