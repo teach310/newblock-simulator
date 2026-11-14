@@ -1,0 +1,134 @@
+# しょうぼうしゃ（公式の作例 https://newblock.jp/build/p4881/ ）
+# 前が -x、上が +y。右の壁（最初のパーツ rm のある側）が z = 0〜1、左の壁が z = -4〜-3。
+name: しょうぼうしゃ
+
+parts:
+  - { id: rm, part: "006", color: r }      # 右の壁・中
+  - { id: rf, part: "001", color: r }      # 右の壁・前
+  - { id: rr, part: "001", color: r }      # 右の壁・後ろ
+  - { id: floor, part: "018", color: dg }  # 床
+  - { id: lm, part: "006", color: r }      # 左の壁・中
+  - { id: lf, part: "001", color: r }      # 左の壁・前
+  - { id: lr, part: "001", color: r }      # 左の壁・後ろ
+  - { id: front, part: "001", color: r }   # 前の板（90°回して使う）
+  - { id: axle_f, part: "015", color: w }  # 前の車軸
+  - { id: axle_r, part: "015", color: w }  # 後ろの車軸
+  - { id: wheel_fr, part: "013", color: bk }
+  - { id: wheel_fl, part: "013", color: bk }
+  - { id: wheel_rr, part: "013", color: bk }
+  - { id: wheel_rl, part: "013", color: bk }
+  - { id: cab_r, part: "001", color: cb }  # 運転席の右の窓
+  - { id: cab_l, part: "001", color: cb }  # 運転席の左の窓
+  - { id: roof, part: "006", color: r }    # 運転席の屋根
+  - { id: shield, part: "009", color: w }  # フロントガラス
+  - { id: rod, part: "022", color: bk }    # はしごの軸（八角の棒）
+  - { id: disc_r, part: "010", color: y }
+  - { id: disc_l, part: "010", color: y }
+  - { id: arm1, part: "017", color: w }    # はしごの下の段
+  - { id: arm2, part: "017", color: w }    # はしごの上の段
+  - { id: top, part: "001", color: w }     # はしごの先
+
+joints:
+  # 右の壁: 1番・6番・1番を同じ平面でつなぐ（1番の横の凸を6番の横の凹へ）
+  - socket: { part: rm, at: [0.5, 2.5] }
+    plug: { part: rf, at: [4.5, 2.5] }
+  - socket: { part: rm, at: [4.5, 2.5] }
+    plug: { part: rr, at: [0.5, 2.5] }
+
+  # 床: 18番を寝かせ、横の凸を壁の下の凹に差す。床の凸は壁の下の凸と互い違いになる
+  - socket: { part: rm, at: [2.5, 0.5] }
+    plug: { part: floor, at: [6.5, 4.5] }
+    via: back
+  # 左の壁の中の6番を、床の反対側の凸で受ける
+  - socket: { part: lm, at: [2.5, 0.5] }
+    plug: { part: floor, at: [6.5, 0.5] }
+    via: front
+  - socket: { part: lm, at: [0.5, 2.5] }
+    plug: { part: lf, at: [4.5, 2.5] }
+  - socket: { part: lm, at: [4.5, 2.5] }
+    plug: { part: lr, at: [0.5, 2.5] }
+
+  # 前の板: 1番を90°回して立て、横向きになった凹で右の壁の前の凸を受ける
+  - socket: { part: front, at: [2.5, 4.5] }
+    plug: { part: rf, at: [0.5, 2.5] }
+    via: back
+
+  # 車軸: 15番の凸を、床の中央の穴へ下から差す（前から2つ目と後ろから2つ目の穴）
+  - socket: { part: floor, at: [2.5, 2.5] }
+    plug: { part: axle_f, at: [4.5, 1.5] }
+    via: front
+  - socket: { part: floor, at: [10.5, 2.5] }
+    plug: { part: axle_r, at: [4.5, 1.5] }
+    via: front
+  # 車輪: 車軸の両側の丸い軸に13番
+  - socket: { part: wheel_fr, at: [0, 0] }
+    plug: { part: axle_f, at: [1.5, 0.5] }
+  - socket: { part: wheel_fl, at: [0, 0] }
+    plug: { part: axle_f, at: [7.5, 0.5] }
+  - socket: { part: wheel_rr, at: [0, 0] }
+    plug: { part: axle_r, at: [1.5, 0.5] }
+  - socket: { part: wheel_rl, at: [0, 0] }
+    plug: { part: axle_r, at: [7.5, 0.5] }
+
+  # 運転席: 透明の1番を壁の上に立てる。下の凸を、前の1番の上の凹へ（同じ平面）
+  - socket: { part: rf, at: [2.5, 4.5] }
+    plug: { part: cab_r, at: [1.5, 0.5] }
+  - socket: { part: lf, at: [2.5, 4.5] }
+    plug: { part: cab_l, at: [1.5, 0.5] }
+  # 屋根: 6番を寝かせ、横の凸を右の窓の上の凹へ内側から差す
+  - socket: { part: cab_r, at: [2.5, 4.5] }
+    plug: { part: roof, at: [1.5, 0.5] }
+    via: back
+  # フロントガラス: 9番を前の板の上に立て、下の凹で前の板の上の凸を受ける。後ろへ傾けて屋根の前の縁に立てかける
+  - socket: { part: shield, at: [0.5, 1.5] }
+    plug: { part: front, at: [0.5, 2.5] }
+    tilt: 14
+
+  # はしごの軸: 22番（八角の棒）を、後ろの1番の上の凹に内側から渡す。両端が壁の外へ1マスずつ出る
+  - socket: { part: rr, at: [2.5, 4.5] }
+    plug: { part: rod, at: [0.5, 0.5], dir: left }
+    via: back
+    slide: 1
+  # 壁の内側に丸（10番）を2つ通す
+  - socket: { part: disc_r, at: [0, 0] }
+    plug: { part: rod, at: [0.5, 0.5], dir: left }
+    slide: 2
+  - socket: { part: disc_l, at: [0, 0] }
+    plug: { part: rod, at: [0.5, 0.5], dir: left }
+    slide: 4
+
+  # はしごの下の段: 17番の長穴に棒を通して丸2つではさみ、斜めに起こす
+  - socket: { part: arm1, at: [2.5, 1.5] }
+    plug: { part: rod, at: [0.5, 0.5], dir: left }
+    slide: 3
+    roll: 315
+  # はしごの上の段: 17番の端の凹で、下の段の先のほうの縁をはさむ（直角に立つ）
+  - socket: { part: arm2, at: [0.5, 1.5] }
+    plug: { part: arm1, at: [9.5, 0.5], dir: down }
+    roll: 90
+  # はしごの先: 上の段の端の凹で、1番の横の凸のとなりの切り欠きから縦の棒をはさむ（直角に立ち、中心から1マスずれる）
+  - socket: { part: arm2, at: [10.5, 1.5] }
+    plug: { part: top, at: [1.5, 1.5], dir: left }
+    roll: 270
+
+  # 前の板の反対側の凹で、左の壁の前の凸も受ける
+  - socket: { part: front, at: [2.5, 0.5] }
+    plug: { part: lf, at: [0.5, 2.5] }
+    via: back
+    roll: 180
+
+  # 前の板の下の凸は、床の前の端の凹に入る
+  - socket: { part: floor, at: [0.5, 2.5] }
+    plug: { part: front, at: [4.5, 2.5] }
+    via: back
+
+  # 屋根の反対側の凸は、左の窓の上の凹に入る
+  - socket: { part: cab_l, at: [2.5, 4.5] }
+    plug: { part: roof, at: [1.5, 4.5] }
+    via: front
+
+  # 棒の反対側は、左の壁の後ろの1番の上の凹に載る
+  - socket: { part: lr, at: [2.5, 4.5] }
+    plug: { part: rod, at: [6.5, 0.5], dir: right }
+    via: front
+    slide: 1

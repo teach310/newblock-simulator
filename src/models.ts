@@ -29,6 +29,11 @@ export interface JointSpec {
   roll?: number
   /** さらに奥へ押し込む量（単位）。棒を穴に通すときに使う。 */
   slide?: number
+  /**
+   * 凹に入れたまま傾ける角度（度）。凹の両側の壁を結ぶ軸まわりに、入っているマスを中心に回す。
+   * 凹は表・裏・開いた側の3方が空いているので、凸は途中の角度でも止められる（何かに立てかけるときに使う）。
+   */
+  tilt?: number
 }
 
 export interface Model {
@@ -167,14 +172,21 @@ function jointTransform(socketPart: Part, plugPart: Part, joint: JointSpec): THR
   const via = joint.via ?? (socket.type === 'slot' ? 'open' : 'front')
   if (via === 'open' && socket.type !== 'slot') throw new Error('穴には via: open で入れられない（front か back）')
   if (socket.type === 'round_hole' && plug.type !== 'shaft') throw new Error('丸穴に入るのは丸い軸だけ')
-  if (plug.type === 'shaft' && socket.type === 'slot') throw new Error('丸い軸は凹には入れられない（穴か丸穴）')
+  // 丸い軸は、凹には板を貫く向きにだけ渡せる（凹の幅で軸をはさむ）。凹の開いた側から平面内には入らない。
+  if (plug.type === 'shaft' && socket.type === 'slot' && via === 'open') {
+    throw new Error('丸い軸を凹に渡すときは via: front か back（板を貫く向き）')
+  }
   // 丸い軸はどの角度でもよい。四角い凸は 90° 刻み、八角形の凸は 45° 刻みでしか差せない。
   const rollStep = plug.type === 'shaft' ? 0 : plug.round ? 45 : 90
   if (rollStep > 0 && (joint.roll ?? 0) % rollStep !== 0) {
     throw new Error(`roll: ${joint.roll} は指定できない。この凸は ${rollStep} 刻み`)
   }
 
+  // 穴は四方が壁なので傾けられない。
+  if (joint.tilt && socket.type !== 'slot') throw new Error('tilt は凹に入れるときだけ指定できる（穴では傾けられない）')
+
   // 入口の座標系: x = 入ってくる側を向く軸、z = roll の基準になる向き。
+  // y は凹の両側の壁を結ぶ向きになる（via が open でも front / back でも）。
   const normal = new THREE.Vector3(0, 0, 1)
   const entryAxis = via === 'open' ? socket.dir : via === 'front' ? normal : normal.clone().negate()
   const entry = basis(entryAxis, via === 'open' ? normal : socket.dir).setPosition(socket.pos)
@@ -187,7 +199,8 @@ function jointTransform(socketPart: Part, plugPart: Part, joint: JointSpec): THR
     0,
     0,
   )
-  return entry.multiply(mate).multiply(plugFrame.invert())
+  const tilt = new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(joint.tilt ?? 0))
+  return entry.multiply(tilt).multiply(mate).multiply(plugFrame.invert())
 }
 
 /** x 軸 = u、z 軸 = n、y 軸 = n × u の座標系。 */
