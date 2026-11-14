@@ -98,7 +98,7 @@ export function gridRows(part: GridPart): string[] {
 
 /**
  * shape のマスを、左下を原点・y 上向きの座標で引けるようにする。
- * o は八角形の凸（穴の中で 45° 刻みに回せる軸）で、埋まりマスとして数える。
+ * o は断面が八角形のマス（穴の中で 45° 刻みに回せる軸）で、埋まりマスとして数える。
  */
 export function gridCells(part: GridPart) {
   const rows = gridRows(part)
@@ -113,7 +113,11 @@ export function gridCells(part: GridPart) {
   }
 }
 
-/** 八角形の凸の一覧。x, y はマスの左下、dir は突き出す向き。 */
+/**
+ * 八角柱のマスの一覧。x, y はマスの左下、dir は軸の向き。
+ * 隣の埋まりマスが1つなら突き出す凸で、dir はその反対向き。
+ * 向かい合う2つなら棒の途中（22番の八角の棒など）。
+ */
 export function gridPegs(part: GridPart): { x: number; y: number; dir: Vec2 }[] {
   const { w, h, filled, peg } = gridCells(part)
   const pegs: { x: number; y: number; dir: Vec2 }[] = []
@@ -122,6 +126,9 @@ export function gridPegs(part: GridPart): { x: number; y: number; dir: Vec2 }[] 
       if (!peg(x, y)) continue
       const sides = NEIGHBORS.filter(([dx, dy]) => filled(x + dx, y + dy))
       if (sides.length === 1) pegs.push({ x, y, dir: [-sides[0][0], -sides[0][1]] })
+      if (sides.length === 2 && sides[0][0] === -sides[1][0] && sides[0][1] === -sides[1][1]) {
+        pegs.push({ x, y, dir: sides[0] })
+      }
     }
   }
   return pegs
@@ -151,7 +158,7 @@ function validate(part: Part, file: string): string[] {
     })
     const pegCount = rows.join('').split('o').length - 1
     if (gridPegs(part).length !== pegCount) {
-      errors.push('shape の o（八角形の凸）は、隣の埋まりマスが1つだけの位置に置く')
+      errors.push('shape の o（断面が八角形のマス）は、隣の埋まりマスが1つだけか、向かい合う2つだけの位置に置く')
     }
   } else if (part.kind === 'custom') {
     if (!Array.isArray(part.outline) || part.outline.length < 3) {

@@ -1,0 +1,15 @@
+number: "022"
+kind: grid
+size: [7, 1, 1]   # 横・縦・奥行（単位）
+
+# 八角の棒。断面が八角形の棒で、穴に通すと 45° 刻みで回せる。
+# 正面から見たマス。o = 断面が八角形のマス。
+shape: |
+  ooooooo
+
+colors: [lg, br, bk]
+
+source:
+  url: https://item.rakuten.co.jp/gakkensf/zp84028/
+  official_size_mm: [100, 15, 15]   # 長さ 100mm は 7.14 単位。7 単位に丸めている
+  shape_from: 公式商品写真

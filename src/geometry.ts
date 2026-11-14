@@ -64,7 +64,8 @@ export function partEdges(part: Part): THREE.BufferGeometry {
     }
   }
 
-  // 八角形の凸: 両端の八角形と、軸に沿った8本の線。
+  // 八角柱: 軸に沿った8本の線と、外に出ている端の八角形。
+  const cells = part.kind === 'grid' ? gridCells(part) : undefined
   for (const { x, y, dir } of part.kind === 'grid' ? gridPegs(part) : []) {
     const corner = (k: number, end: number): [number, number, number] => {
       const a = Math.PI / 8 + (k * Math.PI) / 4
@@ -75,9 +76,10 @@ export function partEdges(part: Part): THREE.BufferGeometry {
         depth / 2 + PEG_RADIUS * Math.sin(a),
       ]
     }
+    const ends = [-0.5, 0.5].filter((end) => !cells!.filled(x + Math.sign(end) * dir[0], y + Math.sign(end) * dir[1]))
     for (let k = 0; k < 8; k++) {
       positions.push(...corner(k, -0.5), ...corner(k, 0.5))
-      positions.push(...corner(k, 0.5), ...corner(k + 1, 0.5))
+      for (const end of ends) positions.push(...corner(k, end), ...corner(k + 1, end))
     }
   }
 

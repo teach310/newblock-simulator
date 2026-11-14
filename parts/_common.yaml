@@ -22,6 +22,8 @@ colors:
   lg: { name: グレー, hex: "#c8c8c8" }
   o: { name: オレンジ, hex: "#f08a24" }
   pk: { name: ピンク, hex: "#f29ac0" }
+  # 18番の商品ページの色名。略号は仮（画像ファイル名で未確認）
+  dg: { name: 濃いグレー, hex: "#6e6e6e" }
   # 以下3つは略号からの推定（商品ページで色名を未確認）
   pp: { name: 紫, hex: "#8a5bb0" }
   br: { name: 茶, hex: "#7a4a2a" }
