@@ -65,7 +65,8 @@ joints:
 
 - 受ける側（socket）は凹（縁の切り欠き）か穴（貫通穴。横長の穴は1マスごとに1つ）。
 - 入る側（plug）は外に面した埋まりマスならどこでもよい。凹は幅1マスなので板の縁のどこにでもはさめる。
-  `custom` と `solid` の plug は `connectors` の凸と丸い軸だけ。
+  `custom` と `solid` の plug は `connectors` の凸と丸い軸。`custom` は輪郭の直線の縁の上の点も指せる
+  （`plug.at` に縁の上の点を書く。`dir` は不要で、端から 0.5 以上離す）。
 - 座標は、`grid` では `shape` の左下が原点、y が上、マスの中心を書く（左下のマスは `[0.5, 0.5]`）。
   `shape` は上の行から書くので y の数え方に注意。`custom` と `solid` では YAML に書いた座標。
 - `plug.dir`: 入っていく向き。`left` / `right` / `up` / `down`（`custom` と `solid` は `[x, y]` も可）。凸なら省略可。

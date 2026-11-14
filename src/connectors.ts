@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { gridCells, type GridPart, type Part, type Vec2 } from './parts'
+import { partShapes } from './geometry'
+import { gridCells, type CustomPart, type GridPart, type Part, type Vec2 } from './parts'
 
 export type ConnectorType = 'tab' | 'slot' | 'hole' | 'shaft' | 'round_hole'
 
@@ -48,7 +49,8 @@ export function findSocket(part: Part, at: Vec2): ConnectorFrame {
 
 /**
  * 入る側を位置と向きで探す。dir は相手に入っていく向き。
- * grid は外に面した埋まりマスならどこでもよい。custom と solid は connectors に書いた凸と丸い軸だけ。
+ * grid は外に面した埋まりマスならどこでもよい。custom と solid は connectors に書いた凸と丸い軸。
+ * custom はそれに加えて、輪郭の直線の縁の上の点も指せる（凹で縁をはさむ接続）。
  */
 export function findPlug(
   part: Part,
@@ -61,11 +63,16 @@ export function findPlug(
   const dir = dirSpec ? toVector(dirSpec) : tab?.dir.clone()
 
   if (part.kind !== 'grid') {
-    if (!tab) {
+    if (tab) return { type: tab.type as 'tab' | 'shaft', pos: tab.pos, dir: dir!, round: false }
+    const normal = part.kind === 'custom' ? edgeNormal(part, at) : undefined
+    if (!normal) {
       const list = tabs.map((c) => `[${fmt(c.pos.x)}, ${fmt(c.pos.y)}]`).join(' ')
-      throw new Error(`${name(part)}の [${at.join(', ')}] に凸も丸い軸もない（あるのは ${list || 'なし'}）`)
+      const edge = part.kind === 'custom' ? '、直線の縁の上でもない' : ''
+      throw new Error(`${name(part)}の [${at.join(', ')}] に凸も丸い軸もない${edge}（凸と丸い軸は ${list || 'なし'}）`)
     }
-    return { type: tab.type as 'tab' | 'shaft', pos: tab.pos, dir: dir!, round: false }
+    // 縁の上の点を指した場合。入る側のマスは縁のすぐ内側の 1×1×1 で、入っていく向きは縁の外向き。
+    const pos = new THREE.Vector3(at[0], at[1], z).addScaledVector(normal, -0.5)
+    return { type: 'tab', pos, dir: normal, round: false }
   }
 
   const { filled } = gridCells(part)
@@ -78,6 +85,38 @@ export function findPlug(
     throw new Error(`${name(part)}の [${at.join(', ')}] は dir の向きが外に面していない（面しているのは ${openLabels || 'なし'}）`)
   }
   return { type: 'tab', pos: new THREE.Vector3(x + 0.5, y + 0.5, z), dir, round: !!tab?.round }
+}
+
+/**
+ * at が輪郭の直線の縁の上にあれば、その縁の外向きの法線を返す。
+ * 幅1の凹が縁に収まるよう、縁の両端から 0.5 以上離れていること。円弧の縁と穴の縁は対象外。
+ */
+function edgeNormal(part: CustomPart, at: Vec2): THREE.Vector3 | undefined {
+  const outward = THREE.ShapeUtils.isClockWise(partShapes(part)[0].getPoints()) ? -1 : 1
+  for (const [a, b] of straightEdges(part)) {
+    const [dx, dy] = [b[0] - a[0], b[1] - a[1]]
+    const length = Math.hypot(dx, dy)
+    const along = ((at[0] - a[0]) * dx + (at[1] - a[1]) * dy) / length
+    const off = Math.abs((at[0] - a[0]) * dy - (at[1] - a[1]) * dx) / length
+    if (off > TOLERANCE || along < -TOLERANCE || along > length + TOLERANCE) continue
+    if (along < 0.5 - TOLERANCE || along > length - 0.5 + TOLERANCE) {
+      throw new Error(`${name(part)}の [${at.join(', ')}] は縁の端に近すぎる（端から 0.5 以上離す）`)
+    }
+    return new THREE.Vector3((dy / length) * outward, (-dx / length) * outward, 0)
+  }
+  return undefined
+}
+
+/** 輪郭のうち、凹ではさめる直線の縁（長さ1以上）。始点と終点の組。 */
+export function straightEdges(part: CustomPart): [Vec2, Vec2][] {
+  const points = part.outline.map((item) => (Array.isArray(item) ? item : item.arc_to))
+  const edges: [Vec2, Vec2][] = []
+  for (let i = 0; i < points.length; i++) {
+    const next = part.outline[(i + 1) % points.length]
+    if (!Array.isArray(next)) continue // 次の点までが円弧
+    if (Math.hypot(next[0] - points[i][0], next[1] - points[i][1]) >= 1 - TOLERANCE) edges.push([points[i], next])
+  }
+  return edges
 }
 
 function toVector(spec: DirSpec): THREE.Vector3 {

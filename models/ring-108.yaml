@@ -10,15 +10,15 @@ parts:
   - { id: f, part: "108" }
 
 joints:
-  - socket: { part: a, at: [-5.567, 10.6423] }
-    plug: { part: b, at: [6.433, 10.1423] }
-  - socket: { part: b, at: [-5.567, 10.6423] }
-    plug: { part: c, at: [6.433, 10.1423] }
-  - socket: { part: c, at: [-5.567, 10.6423] }
-    plug: { part: d, at: [6.433, 10.1423] }
-  - socket: { part: d, at: [-5.567, 10.6423] }
-    plug: { part: e, at: [6.433, 10.1423] }
-  - socket: { part: e, at: [-5.567, 10.6423] }
-    plug: { part: f, at: [6.433, 10.1423] }
-  - socket: { part: f, at: [-5.567, 10.6423] }
-    plug: { part: a, at: [6.433, 10.1423] }
+  - socket: { part: a, at: [-4.942, 9.5598] }
+    plug: { part: b, at: [5.808, 9.0598] }
+  - socket: { part: b, at: [-4.942, 9.5598] }
+    plug: { part: c, at: [5.808, 9.0598] }
+  - socket: { part: c, at: [-4.942, 9.5598] }
+    plug: { part: d, at: [5.808, 9.0598] }
+  - socket: { part: d, at: [-4.942, 9.5598] }
+    plug: { part: e, at: [5.808, 9.0598] }
+  - socket: { part: e, at: [-4.942, 9.5598] }
+    plug: { part: f, at: [5.808, 9.0598] }
+  - socket: { part: f, at: [-4.942, 9.5598] }
+    plug: { part: a, at: [5.808, 9.0598] }

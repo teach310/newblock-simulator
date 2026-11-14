@@ -1,0 +1,17 @@
+# custom パーツの直線の縁を凹ではさむ例。9番の両端の凹で、2枚の16番の斜辺の中央をはさむ。
+name: 16番の縁をはさむサンプル
+
+parts:
+  - { id: beam, part: "009", color: y }
+  - { id: left, part: "016", color: r }
+  - { id: right, part: "016", color: b }
+
+joints:
+  # 9番の左の凹で、16番の斜辺の中央をはさむ
+  - socket: { part: beam, at: [0.5, 1.5] }
+    plug: { part: left, at: [2.5, 2.5] }
+    roll: 90
+  # 9番の右の凹で、もう1枚の斜辺の中央をはさむ
+  - socket: { part: beam, at: [6.5, 1.5] }
+    plug: { part: right, at: [2.5, 2.5] }
+    roll: 90

@@ -16,20 +16,20 @@ parts:
 joints:
   # 4番の凸を base の穴へ表から
   - socket: { part: base, at: [2.5, 2.5] }
-    plug: { part: joint, at: [0, -2.44] }
+    plug: { part: joint, at: [0, -2.29] }
   # 3番の軸を4番の受け（丸穴）へ。丸い軸なので roll は任意の角度
   - socket: { part: joint, at: [0, 0] }
     plug: { part: tire, at: [0, 0] }
     roll: 30
   # 15番の凸を base の穴へ裏から
   - socket: { part: base, at: [6.5, 2.5] }
-    plug: { part: axle, at: [4.14, 1.5] }
+    plug: { part: axle, at: [4.5, 1.5] }
     via: back
   # 15番の両側の丸い軸に13番
   - socket: { part: wheel1, at: [0, 0] }
-    plug: { part: axle, at: [1.14, 0.5] }
+    plug: { part: axle, at: [1.5, 0.5] }
   - socket: { part: wheel2, at: [0, 0] }
-    plug: { part: axle, at: [7.14, 0.5] }
+    plug: { part: axle, at: [7.5, 0.5] }
   # base の右の凹に6番の凸
   - socket: { part: base, at: [8.5, 2.5] }
     plug: { part: ext, at: [0.5, 1.5] }

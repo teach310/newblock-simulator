@@ -1,6 +1,6 @@
 // AI 向けの説明 public/llms.txt を、パーツ DB から生成する。ビルドと開発サーバーの起動時に実行される。
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { connectorsOf } from '../src/connectors'
+import { connectorsOf, straightEdges } from '../src/connectors'
 import { common, gridRows, parts } from '../src/parts'
 
 // 公開先の URL。変えるときは README と AGENTS.md も直す。
@@ -25,7 +25,13 @@ const partSections = parts
       `大きさ ${p.size.join(' × ')} 単位。色 ${p.colors.join(', ')}`,
     ]
     if (p.kind === 'grid') lines.push('```', ...gridRows(p), '```')
-    else if (p.kind === 'custom') lines.push('マス目に沿わない形（カーブや円）。plug にできるのは下の凸と丸い軸だけ。')
+    else if (p.kind === 'custom') {
+      lines.push('マス目に沿わない形。plug にできるのは、下の凸と丸い軸、それに直線の縁の上の点。')
+      const edges = straightEdges(p)
+        .map(([a, b]) => `[${fmt(a[0])}, ${fmt(a[1])}]→[${fmt(b[0])}, ${fmt(b[1])}]`)
+        .join('、')
+      if (edges) lines.push(`- 直線の縁（凹ではさめる。plug.at に縁の上の点を書く。端から 0.5 以上離す）: ${edges}`)
+    }
     else lines.push('立体的な形（車輪や車軸など）。plug にできるのは下の凸と丸い軸だけ。')
     lines.push(
       `- 凹（位置と開いている向き）: ${list('slot', true)}`,
