@@ -1,53 +1,38 @@
 # ニューブロック シミュレーター
 
-学研ニューブロックの作品を AI に設計させ、3D で表示するための Web アプリです。
-LEGO の BrickLink Studio のニューブロック版を目指しています。
+学研ニューブロックの作品を AI に設計させ、3D で表示するための Web アプリです。  
 
-## 現状
+公開先: [https://newblock-simulator.eiscue.workers.dev](https://newblock-simulator.eiscue.workers.dev)
 
-- パーツ DB（1, 2, 5, 6, 7, 8, 9, 10, 11, 159番の10種）
-- パーツを1つずつ 3D 表示するカタログ画面
-- 「どの接続点同士をつなぐか」で書いたモデル（`models/*.yaml`）の 3D 表示
-- モデルの検証コマンド（接続の指定ミス、つながっていないパーツ、パーツ同士の重なり）
-- URL にモデルを入れて開く機能、角度指定、画像の保存（AI が自分で検証と描画をするための入口）
+## 機能
 
-組立手順の表示はこれから作ります。
-モデルの書き方は `AGENTS.md` と `models/joint-sample.yaml` を参照してください。
+- yaml形式の設計データを元にモデルを表示・画像として保存
+
+
 
 ## 使い方
 
-```sh
-npm install
-npm run dev
-```
+- plugin(作成予定)を用いて設計データを作成
+- 「モデルを開く」ボタンからyamlファイルを渡し、モデルを表示
 
-表示された URL を開くとカタログ画面が出ます。左の一覧でパーツを選び、ドラッグで回転、
-ホイールで拡大縮小できます。背面のマス目は1単位（凹凸1つ分）です。
+## デプロイ
 
-`parts/*.yaml` を保存すると画面が自動で再読み込みされるので、実物と見比べながら形を調整できます。
-
-| コマンド | 内容 |
-|---|---|
-| `npm run dev` | 開発サーバー |
-| `npm run build` | 型チェックと本番ビルド |
-| `npm run check` | モデルの検証。`npm run check -- cube-001` で1つだけ |
-| `npm run preview` | ビルドして Cloudflare Workers のローカル環境で確認 |
-| `npm run deploy` | ビルドして Cloudflare Workers に公開 |
+Cloudflare Workers の GitHub 連携
 
 ## AI から使う
 
-AI がモデルの JSON を書き、gzip して base64url にして URL に入れると、検証結果と画像を得られます。
-手順とモデルの形式、パーツ一覧は、サイトの `/llms.txt` にまとめてあります。
+AI がモデルの YAML を書き、gzip して base64url にして URL に入れると、検証結果と画像を得られます。
+手順とモデルの形式、パーツ一覧は、[https://newblock-simulator.eiscue.workers.dev/llms.txt](https://newblock-simulator.eiscue.workers.dev/llms.txt) にまとめてあります。
 
 ```sh
-M=$(gzip -c model.json | base64 | tr -d '\n' | tr '+/' '-_' | tr -d '=')
+M=$(gzip -c model.yaml | base64 | tr -d '\n' | tr '+/' '-_' | tr -d '=')
 # 検証結果（<pre id="report"> の中身）
-chrome --headless --virtual-time-budget=5000 --dump-dom "SITE/#view=report&model=$M"
+chrome --headless --virtual-time-budget=5000 --dump-dom "https://newblock-simulator.eiscue.workers.dev/#view=report&model=$M"
 # 角度を指定して画像にする
-chrome --headless --window-size=1200,800 --virtual-time-budget=5000 --screenshot=out.png "SITE/#view=image&az=30&el=20&model=$M"
+chrome --headless --window-size=1200,800 --virtual-time-budget=5000 --screenshot=out.png "https://newblock-simulator.eiscue.workers.dev/#view=image&az=30&el=20&model=$M"
 ```
 
-人が見るときは `SITE/#model=$M` を開きます。画面の「モデルを開く」やドラッグ＆ドロップでも JSON を読み込めます。
+人が見るときは `https://newblock-simulator.eiscue.workers.dev/#model=$M` を開きます。画面の「モデルを開く」やドラッグ＆ドロップでも YAML を読み込めます。
 
 ## パーツ DB
 

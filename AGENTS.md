@@ -1,23 +1,22 @@
 # ニューブロック シミュレーター
 
 学研ニューブロックの作品を AI が設計し、3D で表示する Web アプリ（Vite + TypeScript + Three.js）。
-Cloudflare Workers の静的アセットとして公開する。
+Cloudflare Workers の静的アセットとして公開している（https://newblock-simulator.eiscue.workers.dev）。
 
 - `npm run dev` で開発サーバー。YAML を保存すると画面が再読み込みされる。
 - 変更したら `npm run build` が通ることを確認する。
 - モデルを書いたり直したりしたら `npm run check -- <モデル名>` で検証し、問題なしになるまで直す。
   接続の指定ミス、つながっていないパーツ、パーツ同士の重なりを調べ、外寸と使用パーツを出す。
   接続が成立していても向きの間違いはエラーにならないので、外寸が想定どおりかも見る。
-- `npm run deploy` はユーザーの指示なしに実行しない。
 - `parts/*.yaml` と `models/*.yaml` はビルド時にアプリへ埋め込む。実行時にファイルを読む処理は書かない。
 - 画面に番号や寸法などの文字情報を出さない。コメントと UI の文言は日本語。
 
 ## 公開サイトの使われ方
 
-外部の AI（コーディング AI）がモデルの JSON を書き、URL に入れてヘッドレスブラウザで開き、検証結果と画像を得る。
+外部の AI（コーディング AI）がモデルの YAML を書き、URL に入れてヘッドレスブラウザで開き、検証結果と画像を得る。
 サーバー側の処理や保存はなく、すべてブラウザ内で動く。画面の状態は URL の `#` 以降に持つ（`src/main.ts`）。
 
-- `model`: モデルの JSON / YAML を gzip して base64url にしたもの（gzip なしも読める）。`item`: 同梱のモデルやパーツ。
+- `model`: モデルの YAML を gzip して base64url にしたもの（gzip なしも読める）。`item`: 同梱のモデルやパーツ。
 - `az` / `el`: カメラの左右 / 上下の角度（度）。
 - `view=image`: 3D だけを表示。`view=report`: 検証結果のテキストだけを `<pre id="report">` に出す。
 - 外部の AI 向けの説明は `/llms.txt`。`scripts/llms.ts` がパーツ DB から `public/llms.txt` を生成する（コミットしない）。

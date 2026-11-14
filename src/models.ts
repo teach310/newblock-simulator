@@ -6,7 +6,8 @@ import { findOverlaps } from './solids'
 
 export interface ModelPart {
   id: string
-  part: string
+  /** パーツ番号。引用符なしで書かれると数値になるので、どちらも受け付ける。 */
+  part: string | number
   color?: string
 }
 
@@ -56,7 +57,7 @@ const files = import.meta.glob('../models/*.yaml', {
   eager: true,
 }) as Record<string, string>
 
-/** モデルのテキスト（YAML か JSON）を読み、位置を計算して検証する。 */
+/** モデルの YAML を読み、位置を計算して検証する。JSON も YAML として読める。 */
 export function parseModel(file: string, text: string): LoadedModel {
   try {
     const model = parse(text) as Model
@@ -85,7 +86,9 @@ function solve(model: Model): { placed: PlacedPart[]; errors: string[] } {
   const entries = new Map<string, Entry>()
 
   for (const spec of model.parts ?? []) {
-    const part = parts.find((p) => p.part?.number === spec.part && p.errors.length === 0)?.part
+    // part: 005 のように引用符なしで書くと数値の 5 になるので、3桁の番号に戻す。
+    const number = typeof spec.part === 'number' ? String(spec.part).padStart(3, '0') : spec.part
+    const part = parts.find((p) => p.part?.number === number && p.errors.length === 0)?.part
     if (!part) {
       errors.push(`${spec.id}: パーツ "${spec.part}" がパーツ DB にない`)
       continue

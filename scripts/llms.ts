@@ -3,6 +3,9 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { connectorsOf } from '../src/connectors'
 import { common, gridRows, parts } from '../src/parts'
 
+// 公開先の URL。変えるときは README と AGENTS.md も直す。
+const SITE = 'https://newblock-simulator.eiscue.workers.dev'
+
 const fmt = (n: number) => String(+n.toFixed(2))
 const DIR: Record<string, string> = { '1,0': 'right', '-1,0': 'left', '0,1': 'up', '0,-1': 'down' }
 const dirLabel = (x: number, y: number) => DIR[`${Math.round(x)},${Math.round(y)}`] ?? `[${fmt(x)}, ${fmt(y)}]`
@@ -39,50 +42,47 @@ const colors = Object.entries(common.colors)
 const text = `# ニューブロック シミュレーター
 
 学研ニューブロックの作品を、接続の指定だけで書いて 3D 表示・検証するツール。
-AI がモデルを JSON で書き、URL に入れてブラウザで開くと、検証結果と画像が得られる。サーバーには何も保存しない。
+AI がモデルを YAML で書き、URL に入れてブラウザで開くと、検証結果と画像が得られる。サーバーには何も保存しない。
 
-以下、SITE はこのファイルが置かれているサイトの URL（末尾の /llms.txt を除いたもの）。
+サイト: ${SITE}
 
 ## 手順
 
-1. 下の形式でモデルの JSON を書く。
-2. JSON を gzip し、base64url（base64 の + / を - _ に変え、末尾の = を省く）にする。
-   \`M=$(gzip -c model.json | base64 | tr -d '\\n' | tr '+/' '-_' | tr -d '=')\`
+1. 下の形式でモデルの YAML を書く。
+2. YAML を gzip し、base64url（base64 の + / を - _ に変え、末尾の = を省く）にする。
+   \`M=$(gzip -c model.yaml | base64 | tr -d '\\n' | tr '+/' '-_' | tr -d '=')\`
    gzip しない base64url も読めるが、URL が長くなる。
-3. 検証する。\`SITE/#view=report&model=$M\` をヘッドレスブラウザで開き、\`<pre id="report">\` の中身を読む。
-   \`chrome --headless --virtual-time-budget=5000 --dump-dom "SITE/#view=report&model=$M"\`
-   最後の行が「問題なし」になるまで JSON を直す。✗ の行がエラー。外寸が想定どおりかも確かめる。
-4. 画像にする。\`SITE/#view=image&az=30&el=20&model=$M\` のスクリーンショットを撮る。
-   \`chrome --headless --window-size=1200,800 --virtual-time-budget=5000 --screenshot=out.png "SITE/#view=image&az=30&el=20&model=$M"\`
-5. 人に見せるときは \`SITE/#model=$M\` を渡す。回して見たり、画像を保存したりできる。
+3. 検証する。\`${SITE}/#view=report&model=$M\` をヘッドレスブラウザで開き、\`<pre id="report">\` の中身を読む。
+   \`chrome --headless --virtual-time-budget=5000 --dump-dom "${SITE}/#view=report&model=$M"\`
+   最後の行が「問題なし」になるまで YAML を直す。✗ の行がエラー。外寸が想定どおりかも確かめる。
+4. 画像にする。\`${SITE}/#view=image&az=30&el=20&model=$M\` のスクリーンショットを撮る。
+   \`chrome --headless --window-size=1200,800 --virtual-time-budget=5000 --screenshot=out.png "${SITE}/#view=image&az=30&el=20&model=$M"\`
+5. 人に見せるときは \`${SITE}/#model=$M\` を渡す。回して見たり、画像を保存したりできる。
 
 URL の # 以降の項目:
 
-- \`model\`: モデルの JSON（YAML も可）を gzip して base64url にしたもの
+- \`model\`: モデルの YAML を gzip して base64url にしたもの
 - \`az\`: カメラの左右の角度（度）。0 が最初のパーツの正面、正の値で右へ回り込む。180 で真後ろ
 - \`el\`: カメラの上下の角度（度）。正の値で上から見下ろす。-89〜89
 - \`view\`: \`image\` = 3D だけを表示、\`report\` = 検証結果のテキストだけを表示。省略すると通常の画面
 
 ## モデルの形式
 
-\`\`\`json
-{
-  "name": "作品名",
-  "parts": [
-    { "id": "base", "part": "005", "color": "w" },
-    { "id": "cross", "part": "009", "color": "y" }
-  ],
-  "joints": [
-    {
-      "socket": { "part": "base", "at": [8.5, 2.5] },
-      "plug": { "part": "cross", "at": [1.5, 1.5], "dir": "left" },
-      "roll": 90
-    }
-  ]
-}
+\`\`\`yaml
+name: 作品名
+parts:
+  - { id: base, part: "005", color: w }
+  - { id: cross, part: "009", color: y }
+joints:
+  # base の右の凹に、9番の凹の奥のマスを直角に交差させる
+  - socket: { part: base, at: [8.5, 2.5] }
+    plug: { part: cross, at: [1.5, 1.5], dir: left }
+    roll: 90
 \`\`\`
 
-- \`parts\`: 使うパーツ。\`id\` は自由な名前、\`part\` はパーツ番号（3桁の文字列）、\`color\` は色コード。
+接続ごとに、何をどこにつなぐつもりかをコメントで書いておくと、直すときに見直しやすい。
+
+- \`parts\`: 使うパーツ。\`id\` は自由な名前、\`part\` はパーツ番号（3桁を引用符で囲む。"005"）、\`color\` は色コード。
 - \`joints\`: 接続。パーツの置き場所の座標は書かない。最初のパーツを原点に置き、接続をたどって残りの位置を計算する。
   全パーツが最初のパーツからつながっていること。
 

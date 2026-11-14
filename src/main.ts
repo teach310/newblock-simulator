@@ -11,7 +11,7 @@ type Item =
   | { kind: 'model'; loaded: LoadedModel; encoded?: string }
 
 // 画面の状態は URL の # 以降に持つ。同じ URL を開けば同じ絵になる。
-//   model: モデルの JSON / YAML を gzip して base64url にしたもの（AI や他の人から渡されたモデル）
+//   model: モデルの YAML を gzip して base64url にしたもの（AI や他の人から渡されたモデル）
 //   item:  同梱のモデルやパーツ（model/box-005, part/001）
 //   az, el: カメラの角度（度）。az は左右、el は上下
 //   view:  image = 3D だけを表示、report = 検証結果のテキストだけを表示
