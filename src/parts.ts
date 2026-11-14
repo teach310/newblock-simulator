@@ -4,18 +4,40 @@ export type Vec2 = [number, number]
 
 export type OutlineItem = Vec2 | { arc_to: Vec2; center: Vec2; dir: 'cw' | 'ccw' }
 
+/**
+ * 貫通穴。size なら四角（rot_deg で傾ける）、diameter なら丸、
+ * arc なら円弧に沿った両端の丸い長穴（arc.radius の円弧上で from_deg から to_deg まで、幅 width）。
+ */
 export interface Hole {
-  center: Vec2
-  size: Vec2
-  rot_deg: number
+  center?: Vec2
+  size?: Vec2
+  rot_deg?: number
+  diameter?: number
+  arc?: { center: Vec2; radius: number; from_deg: number; to_deg: number }
+  width?: number
 }
 
+/**
+ * 接続点。tab = 凸、slot = 凹、hole = 四角い穴、
+ * shaft = 丸い軸（穴や丸穴の中で自由に回る）、round_hole = 丸穴（丸い軸だけが入る）。
+ */
 export interface Connector {
-  type: 'tab' | 'slot' | 'hole'
+  type: 'tab' | 'slot' | 'hole' | 'shaft' | 'round_hole'
   pos: Vec2
   dir?: Vec2
   rot_deg?: number
 }
+
+/**
+ * solid パーツを組み立てる立体。
+ * extrude: 輪郭を z の範囲だけ押し出した柱。z を省くと奥行いっぱい。
+ * cylinder: 軸が板の面内（z = 奥行の中央）にある円柱。from から to まで。
+ * sphere: 中心が板の面内（z = 奥行の中央）にある球。
+ */
+export type Body =
+  | { type: 'extrude'; outline: OutlineItem[]; holes?: Hole[]; z?: [number, number] }
+  | { type: 'cylinder'; from: Vec2; to: Vec2; radius: number }
+  | { type: 'sphere'; center: Vec2; radius: number }
 
 interface PartBase {
   number: string
@@ -40,7 +62,14 @@ export interface CustomPart extends PartBase {
   connectors?: Connector[]
 }
 
-export type Part = GridPart | CustomPart
+/** 厚さが場所で違うパーツや、回転体を含むパーツ（車輪、車軸など）。 */
+export interface SolidPart extends PartBase {
+  kind: 'solid'
+  bodies: Body[]
+  connectors?: Connector[]
+}
+
+export type Part = GridPart | CustomPart | SolidPart
 
 export interface Common {
   unit_mm: number
@@ -166,8 +195,17 @@ function validate(part: Part, file: string): string[] {
     } else if (!Array.isArray(part.outline[0])) {
       errors.push('outline の最初は点 [x, y] で始める')
     }
+  } else if (part.kind === 'solid') {
+    if (!Array.isArray(part.bodies) || part.bodies.length === 0) errors.push('bodies が空')
+    for (const [i, body] of (part.bodies ?? []).entries()) {
+      if (body.type === 'extrude' && !Array.isArray(body.outline?.[0])) {
+        errors.push(`bodies の ${i + 1} 番目: outline は点 [x, y] で始める`)
+      } else if (!['extrude', 'cylinder', 'sphere'].includes(body.type)) {
+        errors.push(`bodies の ${i + 1} 番目: type は extrude か cylinder か sphere`)
+      }
+    }
   } else {
-    errors.push('kind は grid か custom')
+    errors.push('kind は grid か custom か solid')
   }
   return errors
 }

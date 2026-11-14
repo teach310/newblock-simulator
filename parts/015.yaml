@@ -1,0 +1,28 @@
+number: "015"
+kind: solid
+size: [8.28, 2, 1]   # 外形のおおよその大きさ（単位）
+
+# 車軸。中央の角材の上に凸、両側に丸い軸があり、軸の先は球になっている。
+# 軸に13番を差すと回り、球で抜けにくくなる。球は四角い穴を押せば通る。
+# 座標は単位、y は上向き。原点は左端の下。
+# 全長は公式寸法（116mm）。写真では凸を1単位とすると約9単位になるが、端の形のせいなので公式を正とする。
+bodies:
+  - type: extrude
+    outline: [[1.64, 0], [6.64, 0], [6.64, 1], [4.64, 1], [4.64, 2], [3.64, 2], [3.64, 1], [1.64, 1]]
+  - { type: sphere, center: [0.5, 0.5], radius: 0.5 }                   # 球
+  - { type: cylinder, from: [0.5, 0.5], to: [1.64, 0.5], radius: 0.4 }  # 軸
+  - { type: cylinder, from: [6.64, 0.5], to: [7.78, 0.5], radius: 0.4 }
+  - { type: sphere, center: [7.78, 0.5], radius: 0.5 }
+
+# 丸い軸の pos は、13番を差したときの車輪の中心（球と角材のあいだ）。
+connectors:
+  - { type: tab, pos: [4.14, 1.5], dir: [0, 1] }
+  - { type: shaft, pos: [1.14, 0.5], dir: [-1, 0] }
+  - { type: shaft, pos: [7.14, 0.5], dir: [1, 0] }
+
+colors: [w, bk]
+
+source:
+  url: https://item.rakuten.co.jp/gakkensf/zp84045/
+  official_size_mm: [116, 28, 15]
+  shape_from: 公式商品写真

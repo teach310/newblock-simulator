@@ -1,0 +1,24 @@
+number: "003"
+kind: solid
+size: [4.86, 3.2, 3.2]   # 外形のおおよその大きさ（単位）
+
+# タイヤ。2つの車輪を軸でつないだ回転体。軸を4番の受けにはめると回る。
+# 座標は単位、y は上向き。原点は軸の中心。軸は x 方向で、z は奥行の中央。
+# 長さと車輪の直径は公式寸法、段と軸の太さは公式商品写真からの読み取り。
+bodies:
+  - { type: cylinder, from: [-2.43, 0], to: [-1.6, 0], radius: 1.6 }    # 車輪
+  - { type: cylinder, from: [-1.6, 0], to: [-1.06, 0], radius: 1.1 }    # 段
+  - { type: cylinder, from: [-1.06, 0], to: [1.06, 0], radius: 0.5 }    # 軸
+  - { type: cylinder, from: [1.06, 0], to: [1.6, 0], radius: 1.1 }
+  - { type: cylinder, from: [1.6, 0], to: [2.43, 0], radius: 1.6 }
+
+# 接続点。shaft は丸い軸で、pos は相手の穴の中心に来る位置、dir は軸の向き。
+connectors:
+  - { type: shaft, pos: [0, 0], dir: [1, 0] }
+
+colors: [b, o, bk]
+
+source:
+  url: https://item.rakuten.co.jp/gakkensf/zp84043/
+  official_size_mm: [68, 45, 45]
+  shape_from: 公式商品写真

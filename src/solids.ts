@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { partShapes } from './geometry'
+import { partBodies, partShapes, type Cylinder, type Sphere } from './geometry'
 import { gridPegs, type Part, type Vec2 } from './parts'
 
 /** 位置の決まったパーツ。models.ts の PlacedPart のうち、ここで使う部分。 */
@@ -21,6 +21,8 @@ export interface Overlap {
 interface Polygon {
   outer: THREE.Vector2[]
   holes: THREE.Vector2[][]
+  /** 奥行方向の範囲。 */
+  z: [number, number]
 }
 
 /** 八角形の凸。center はマスの中心、dir は軸の向き。 */
@@ -30,11 +32,13 @@ interface Peg {
 }
 
 interface Solid {
-  /** 板の部分の輪郭。八角形の凸は含まない。 */
+  /** 押し出しの柱の輪郭。八角柱と円柱は含まない。 */
   polygons: Polygon[]
   pegs: Peg[]
-  /** 外寸の計算に使う、凸も含めた輪郭の点。 */
-  outline: THREE.Vector2[]
+  cylinders: Cylinder[]
+  spheres: Sphere[]
+  /** 外寸の計算に使う、立体を囲む点。 */
+  corners: THREE.Vector3[]
   depth: number
   /** 立体の内側に等間隔で置いた標本点（ローカル座標）。 */
   samples: THREE.Vector3[]
@@ -52,20 +56,41 @@ function solidOf(part: Part): Solid {
   const cached = cache.get(part.number)
   if (cached) return cached
 
-  const polygons = partShapes(part, false).map((shape) => {
-    const { shape: outer, holes } = shape.extractPoints(24)
-    return { outer, holes }
-  })
+  const depth = part.size[2]
+  const bodies = partBodies(part)
+  const polygons = bodies.prisms.flatMap(({ shapes, z }) =>
+    shapes.map((shape) => {
+      const { shape: outer, holes } = shape.extractPoints(24)
+      return { outer, holes, z }
+    }),
+  )
   const pegs: Peg[] =
     part.kind === 'grid' ? gridPegs(part).map(({ x, y, dir }) => ({ center: [x + 0.5, y + 0.5], dir })) : []
-  const outline = partShapes(part).flatMap((shape) => shape.extractPoints(24).shape)
-  const depth = part.size[2]
-  const box = new THREE.Box2().setFromPoints(outline)
-  const box3 = new THREE.Box3(new THREE.Vector3(box.min.x, box.min.y, 0), new THREE.Vector3(box.max.x, box.max.y, depth))
-  const solid: Solid = { polygons, pegs, outline, depth, samples: [], sphere: box3.getBoundingSphere(new THREE.Sphere()) }
+  const { cylinders, spheres } = bodies
+
+  // grid と custom は凸も含めた輪郭を、solid は柱ごとの輪郭を、奥行の範囲の両端に置く。
+  const corners: THREE.Vector3[] = []
+  const layers =
+    part.kind === 'solid'
+      ? polygons.map(({ outer, z }) => ({ points: outer, z }))
+      : partShapes(part).map((shape) => ({ points: shape.extractPoints(24).shape, z: [0, depth] }))
+  for (const { points, z } of layers) {
+    for (const p of points) corners.push(new THREE.Vector3(p.x, p.y, z[0]), new THREE.Vector3(p.x, p.y, z[1]))
+  }
+  // 円柱は両端の円を、球は球そのものを囲む箱の角。
+  const balls = [...cylinders.flatMap(({ from, to, radius }) => [from, to].map((center) => ({ center, radius }))), ...spheres]
+  for (const { center, radius } of balls) {
+    const [x, y] = center
+    for (const d of [-radius, radius]) {
+      corners.push(new THREE.Vector3(x + d, y + d, depth / 2 + d), new THREE.Vector3(x - d, y + d, depth / 2 - d))
+      corners.push(new THREE.Vector3(x + d, y - d, depth / 2 - d), new THREE.Vector3(x - d, y - d, depth / 2 + d))
+    }
+  }
+  const box = new THREE.Box3().setFromPoints(corners)
+  const solid: Solid = { polygons, pegs, cylinders, spheres, corners, depth, samples: [], sphere: box.getBoundingSphere(new THREE.Sphere()) }
   for (let x = Math.floor(box.min.x) + STEP / 2; x < box.max.x; x += STEP) {
     for (let y = Math.floor(box.min.y) + STEP / 2; y < box.max.y; y += STEP) {
-      for (let z = STEP / 2; z < depth; z += STEP) {
+      for (let z = Math.floor(box.min.z) + STEP / 2; z < box.max.z; z += STEP) {
         if (inSolid(solid, x, y, z)) solid.samples.push(new THREE.Vector3(x, y, z))
       }
     }
@@ -76,8 +101,21 @@ function solidOf(part: Part): Solid {
 
 /** ローカル座標の点が立体の内側にあるか。 */
 function inSolid(solid: Solid, x: number, y: number, z: number): boolean {
+  if (inside(solid.polygons, x, y, z)) return true
+  // 円柱: 軸からの距離が半径未満で、両端の間にある。
+  const inCylinder = solid.cylinders.some(({ from, to, radius }) => {
+    const [ax, ay] = [to[0] - from[0], to[1] - from[1]]
+    const len = Math.hypot(ax, ay)
+    const along = ((x - from[0]) * ax + (y - from[1]) * ay) / len
+    const side = ((y - from[1]) * ax - (x - from[0]) * ay) / len
+    return along > 0 && along < len && side ** 2 + (z - solid.depth / 2) ** 2 < radius ** 2
+  })
+  if (inCylinder) return true
+  const inSphere = solid.spheres.some(
+    ({ center, radius }) => (x - center[0]) ** 2 + (y - center[1]) ** 2 + (z - solid.depth / 2) ** 2 < radius ** 2,
+  )
+  if (inSphere) return true
   if (z <= 0 || z >= solid.depth) return false
-  if (inside(solid.polygons, x, y)) return true
   // 八角柱: 軸方向は ±0.5、断面は向かい合う面の間隔が1の正八角形。
   return solid.pegs.some(({ center, dir }) => {
     const [dx, dy] = [x - center[0], y - center[1]]
@@ -123,17 +161,15 @@ export function boundingSize(placed: Placed[]): THREE.Vector3 {
   const box = new THREE.Box3()
   const point = new THREE.Vector3()
   for (const { part, matrix } of placed) {
-    const { outline, depth } = solidOf(part)
-    for (const p of outline) {
-      box.expandByPoint(point.set(p.x, p.y, 0).applyMatrix4(matrix))
-      box.expandByPoint(point.set(p.x, p.y, depth).applyMatrix4(matrix))
-    }
+    for (const p of solidOf(part).corners) box.expandByPoint(point.copy(p).applyMatrix4(matrix))
   }
   return box.isEmpty() ? new THREE.Vector3() : box.getSize(new THREE.Vector3())
 }
 
-function inside(polygons: Polygon[], x: number, y: number): boolean {
-  return polygons.some((p) => inPolygon(p.outer, x, y) && !p.holes.some((hole) => inPolygon(hole, x, y)))
+function inside(polygons: Polygon[], x: number, y: number, z: number): boolean {
+  return polygons.some(
+    (p) => z > p.z[0] && z < p.z[1] && inPolygon(p.outer, x, y) && !p.holes.some((hole) => inPolygon(hole, x, y)),
+  )
 }
 
 function inPolygon(loop: THREE.Vector2[], x: number, y: number): boolean {

@@ -1,0 +1,27 @@
+number: "013"
+kind: custom
+size: [3.43, 3.43, 1]   # 外形のおおよその大きさ（単位）
+
+# 車輪。中心に丸穴がある円盤。15番の軸、110番の 2・4 の区間に差すと回る。
+# 座標は単位、y は上向き。原点は円の中心。
+# 直径は公式寸法（48mm）。穴は、15番の球より小さく110番の両端とぴったりになる大きさ（ユーザー確認）。
+radius:
+  outer: 1.71
+
+outline:
+  - [-1.71, 0]
+  - { arc_to: [1.71, 0], center: [0, 0], dir: ccw }
+  - { arc_to: [-1.71, 0], center: [0, 0], dir: ccw }
+
+holes:
+  - { center: [0, 0], diameter: 0.95 }
+
+connectors:
+  - { type: round_hole, pos: [0, 0] }
+
+colors: [bk, r, y]
+
+source:
+  url: https://item.rakuten.co.jp/gakkensf/zp84045/
+  official_size_mm: [48, 48, 15]
+  shape_from: 公式商品写真

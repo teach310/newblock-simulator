@@ -1,35 +1,89 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { gridCells, gridPegs, type CustomPart, type GridPart, type Part, type Vec2 } from './parts'
+import { gridCells, gridPegs, type GridPart, type Hole, type OutlineItem, type Part, type Vec2 } from './parts'
+
+/** 輪郭を z の範囲だけ押し出した柱。 */
+export interface Prism {
+  shapes: THREE.Shape[]
+  z: [number, number]
+}
+
+/** 円柱。軸は板の面内にあり、z = 奥行の中央。 */
+export interface Cylinder {
+  from: Vec2
+  to: Vec2
+  radius: number
+}
+
+/** 球。中心は板の面内にあり、z = 奥行の中央。 */
+export interface Sphere {
+  center: Vec2
+  radius: number
+}
 
 /**
  * パーツを正面から見た輪郭（単位座標、y 上向き）を返す。
- * grid は shape の左下を原点、custom は YAML に書かれた座標そのまま。
+ * grid は shape の左下を原点、custom と solid は YAML に書かれた座標そのまま。
+ * solid は押し出しの柱の輪郭だけで、円柱は含まない。
  */
 export function partShapes(part: Part, withPegs = true): THREE.Shape[] {
-  return part.kind === 'grid' ? gridShapes(part, withPegs) : [customShape(part)]
+  if (part.kind === 'grid') return gridShapes(part, withPegs)
+  if (part.kind === 'custom') return [outlineShape(part.outline, part.holes)]
+  return partBodies(part).prisms.flatMap((p) => p.shapes)
 }
 
-/** 輪郭を奥行（size[2]）ぶん押し出した立体。z は 0 から奥行まで。八角形の凸は八角柱にする。 */
+/** パーツを柱・円柱・球に分ける。grid の八角柱はここに含めない（gridPegs）。 */
+export function partBodies(part: Part): { prisms: Prism[]; cylinders: Cylinder[]; spheres: Sphere[] } {
+  const depth = part.size[2]
+  const bodies = { prisms: [] as Prism[], cylinders: [] as Cylinder[], spheres: [] as Sphere[] }
+  if (part.kind !== 'solid') {
+    bodies.prisms.push({ shapes: partShapes(part, false), z: [0, depth] })
+    return bodies
+  }
+  for (const body of part.bodies) {
+    if (body.type === 'extrude') {
+      bodies.prisms.push({ shapes: [outlineShape(body.outline, body.holes)], z: body.z ?? [0, depth] })
+    } else if (body.type === 'cylinder') {
+      bodies.cylinders.push({ from: body.from, to: body.to, radius: body.radius })
+    } else {
+      bodies.spheres.push({ center: body.center, radius: body.radius })
+    }
+  }
+  return bodies
+}
+
+/** 柱・円柱・球・八角柱をまとめた立体。 */
 export function partGeometry(part: Part): THREE.BufferGeometry {
-  const body = new THREE.ExtrudeGeometry(partShapes(part, false), {
-    depth: part.size[2],
-    bevelEnabled: false,
-    curveSegments: 48,
-  })
-  const pegs = part.kind === 'grid' ? gridPegs(part) : []
-  if (pegs.length === 0) return body
+  const { prisms, cylinders, spheres } = partBodies(part)
   const z = part.size[2] / 2
-  return mergeGeometries([
-    body,
-    ...pegs.map(({ x, y, dir }) =>
+  const geometries = [
+    ...prisms
+      .filter((p) => p.shapes.length > 0)
+      .map((p) =>
+        new THREE.ExtrudeGeometry(p.shapes, { depth: p.z[1] - p.z[0], bevelEnabled: false, curveSegments: 48 }).translate(
+          0,
+          0,
+          p.z[0],
+        ),
+      ),
+    ...(part.kind === 'grid' ? gridPegs(part) : []).map(({ x, y, dir }) =>
       // 面が上下左右を向く八角柱を、軸が突き出す向きになるよう寝かせる。
       new THREE.CylinderGeometry(PEG_RADIUS, PEG_RADIUS, 1, 8, 1, false, Math.PI / 8)
         .toNonIndexed()
         .rotateZ(Math.atan2(dir[1], dir[0]) - Math.PI / 2)
         .translate(x + 0.5, y + 0.5, z),
     ),
-  ])
+    ...cylinders.map(({ from, to, radius }) =>
+      new THREE.CylinderGeometry(radius, radius, Math.hypot(to[0] - from[0], to[1] - from[1]), 48)
+        .toNonIndexed()
+        .rotateZ(Math.atan2(to[1] - from[1], to[0] - from[0]) - Math.PI / 2)
+        .translate((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, z),
+    ),
+    ...spheres.map(({ center, radius }) =>
+      new THREE.SphereGeometry(radius, 48, 24).toNonIndexed().translate(center[0], center[1], z),
+    ),
+  ]
+  return geometries.length === 1 ? geometries[0] : mergeGeometries(geometries)
 }
 
 // 八角形の凸の外接円の半径。向かい合う面の間隔が1単位になる。
@@ -43,8 +97,9 @@ export function partEdges(part: Part): THREE.BufferGeometry {
   const depth = part.size[2]
   const cornerCos = Math.cos(THREE.MathUtils.degToRad(30))
   const positions: number[] = []
+  const { prisms, cylinders } = partBodies(part)
 
-  for (const shape of partShapes(part, false)) {
+  for (const { shape, z: [z0, z1] } of prisms.flatMap((p) => p.shapes.map((shape) => ({ shape, z: p.z })))) {
     const { shape: outer, holes } = shape.extractPoints(48)
     for (const raw of [outer, ...holes]) {
       // 始点と終点の重複など、同じ位置が続く点を除く。
@@ -54,12 +109,12 @@ export function partEdges(part: Part): THREE.BufferGeometry {
         const prev = loop[(i + n - 1) % n]
         const cur = loop[i]
         const next = loop[(i + 1) % n]
-        positions.push(cur.x, cur.y, 0, next.x, next.y, 0)
-        positions.push(cur.x, cur.y, depth, next.x, next.y, depth)
+        positions.push(cur.x, cur.y, z0, next.x, next.y, z0)
+        positions.push(cur.x, cur.y, z1, next.x, next.y, z1)
         // 円弧の途中のような緩い曲がりには奥行方向の線を引かない。
         const dirIn = cur.clone().sub(prev).normalize()
         const dirOut = next.clone().sub(cur).normalize()
-        if (dirIn.dot(dirOut) < cornerCos) positions.push(cur.x, cur.y, 0, cur.x, cur.y, depth)
+        if (dirIn.dot(dirOut) < cornerCos) positions.push(cur.x, cur.y, z0, cur.x, cur.y, z1)
       }
     }
   }
@@ -80,6 +135,19 @@ export function partEdges(part: Part): THREE.BufferGeometry {
     for (let k = 0; k < 8; k++) {
       positions.push(...corner(k, -0.5), ...corner(k, 0.5))
       for (const end of ends) positions.push(...corner(k, end), ...corner(k + 1, end))
+    }
+  }
+
+  // 円柱: 両端の円。
+  for (const { from, to, radius } of cylinders) {
+    const len = Math.hypot(to[0] - from[0], to[1] - from[1])
+    const [px, py] = [-(to[1] - from[1]) / len, (to[0] - from[0]) / len]
+    for (const [cx, cy] of [from, to]) {
+      const point = (k: number): [number, number, number] => {
+        const a = (k * Math.PI) / 24
+        return [cx + px * radius * Math.cos(a), cy + py * radius * Math.cos(a), depth / 2 + radius * Math.sin(a)]
+      }
+      for (let k = 0; k < 48; k++) positions.push(...point(k), ...point(k + 1))
     }
   }
 
@@ -136,10 +204,10 @@ function gridShapes(part: GridPart, withPegs: boolean): THREE.Shape[] {
   })
 }
 
-function customShape(part: CustomPart): THREE.Shape {
+function outlineShape(outline: OutlineItem[], holes: Hole[] = []): THREE.Shape {
   const shape = new THREE.Shape()
   let cur: Vec2 = [0, 0]
-  part.outline.forEach((item, i) => {
+  outline.forEach((item, i) => {
     if (Array.isArray(item)) {
       if (i === 0) shape.moveTo(item[0], item[1])
       else shape.lineTo(item[0], item[1])
@@ -155,9 +223,17 @@ function customShape(part: CustomPart): THREE.Shape {
   })
   shape.closePath()
 
-  for (const hole of part.holes ?? []) {
+  for (const hole of holes) {
+    if (hole.arc) {
+      shape.holes.push(arcSlot(hole.arc, (hole.width ?? 1) / 2))
+      continue
+    }
+    if (hole.diameter) {
+      shape.holes.push(new THREE.Path().absarc(hole.center![0], hole.center![1], hole.diameter / 2, 0, Math.PI * 2, true))
+      continue
+    }
     const rot = THREE.MathUtils.degToRad(hole.rot_deg ?? 0)
-    const [hw, hh] = [hole.size[0] / 2, hole.size[1] / 2]
+    const [hw, hh] = [hole.size![0] / 2, hole.size![1] / 2]
     const corners = [
       [-hw, -hh],
       [hw, -hh],
@@ -166,13 +242,25 @@ function customShape(part: CustomPart): THREE.Shape {
     ].map(
       ([x, y]) =>
         new THREE.Vector2(
-          hole.center[0] + x * Math.cos(rot) - y * Math.sin(rot),
-          hole.center[1] + x * Math.sin(rot) + y * Math.cos(rot),
+          hole.center![0] + x * Math.cos(rot) - y * Math.sin(rot),
+          hole.center![1] + x * Math.sin(rot) + y * Math.cos(rot),
         ),
     )
     shape.holes.push(new THREE.Path(corners))
   }
   return shape
+}
+
+// 円弧に沿った長穴。外側の円弧、端の半円、内側の円弧、もう一方の端の半円の順にたどる。
+function arcSlot(arc: NonNullable<Hole['arc']>, w: number): THREE.Path {
+  const [cx, cy] = arc.center
+  const [a0, a1] = [arc.from_deg, arc.to_deg].map((d) => THREE.MathUtils.degToRad(d))
+  const end = (a: number): Vec2 => [cx + arc.radius * Math.cos(a), cy + arc.radius * Math.sin(a)]
+  return new THREE.Path()
+    .absarc(cx, cy, arc.radius + w, a0, a1, false)
+    .absarc(...end(a1), w, a1, a1 + Math.PI, false)
+    .absarc(cx, cy, arc.radius - w, a1, a0, true)
+    .absarc(...end(a0), w, a0 + Math.PI, a0 + Math.PI * 2, false)
 }
 
 function signedArea(loop: Vec2[]): number {

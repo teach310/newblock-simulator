@@ -1,0 +1,30 @@
+number: "110"
+kind: solid
+size: [4.86, 1, 1]   # 外形のおおよその大きさ（単位）
+
+# 車軸。左から 1〜5 の区間に分かれた丸い棒。
+# 1・5（両端）は13番の穴にぴったりで回らない。2・4 は細く、13番がすっぽり入って回る。
+# 3（中央）は輪で、四角い穴にちょうど収まる太さ（押し込めば抜ける）。
+# 座標は単位、y は上向き。原点は左端の下。軸は y = 0.5。
+# 長さは公式寸法（68mm）、区間の長さと太さは公式商品写真からの読み取り。
+bodies:
+  - { type: cylinder, from: [0, 0.5], to: [0.95, 0.5], radius: 0.46 }     # 1
+  - { type: cylinder, from: [0.95, 0.5], to: [2.04, 0.5], radius: 0.35 }  # 2
+  - { type: cylinder, from: [2.04, 0.5], to: [2.82, 0.5], radius: 0.5 }   # 3
+  - { type: cylinder, from: [2.82, 0.5], to: [3.91, 0.5], radius: 0.35 }  # 4
+  - { type: cylinder, from: [3.91, 0.5], to: [4.86, 0.5], radius: 0.46 }  # 5
+
+# 丸い軸の pos は、相手の穴の中心に来る点。
+# 端から 0.5（11番の棒の端のマスと同じ位置）と、2・4 で13番が端の区間に寄ったときの車輪の中心。
+connectors:
+  - { type: shaft, pos: [0.5, 0.5], dir: [-1, 0] }
+  - { type: shaft, pos: [4.36, 0.5], dir: [1, 0] }
+  - { type: shaft, pos: [1.45, 0.5], dir: [-1, 0] }
+  - { type: shaft, pos: [3.41, 0.5], dir: [1, 0] }
+
+colors: [bk]
+
+source:
+  url: https://item.rakuten.co.jp/gakkensf/zp84047/
+  official_size_mm: [68, 15, 15]
+  shape_from: 公式商品写真

@@ -165,10 +165,12 @@ function jointTransform(socketPart: Part, plugPart: Part, joint: JointSpec): THR
   const socket = findSocket(socketPart, joint.socket.at)
   const plug = findPlug(plugPart, joint.plug.at, joint.plug.dir)
   const via = joint.via ?? (socket.type === 'slot' ? 'open' : 'front')
-  if (via === 'open' && socket.type === 'hole') throw new Error('穴には via: open で入れられない（front か back）')
-  // 四角い凸は 90° 刻み、八角形の凸は 45° 刻みでしか差せない。
-  const rollStep = plug.round ? 45 : 90
-  if ((joint.roll ?? 0) % rollStep !== 0) {
+  if (via === 'open' && socket.type !== 'slot') throw new Error('穴には via: open で入れられない（front か back）')
+  if (socket.type === 'round_hole' && plug.type !== 'shaft') throw new Error('丸穴に入るのは丸い軸だけ')
+  if (plug.type === 'shaft' && socket.type === 'slot') throw new Error('丸い軸は凹には入れられない（穴か丸穴）')
+  // 丸い軸はどの角度でもよい。四角い凸は 90° 刻み、八角形の凸は 45° 刻みでしか差せない。
+  const rollStep = plug.type === 'shaft' ? 0 : plug.round ? 45 : 90
+  if (rollStep > 0 && (joint.roll ?? 0) % rollStep !== 0) {
     throw new Error(`roll: ${joint.roll} は指定できない。この凸は ${rollStep} 刻み`)
   }
 
