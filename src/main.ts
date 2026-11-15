@@ -358,16 +358,39 @@ async function openModel(text: string, name: string, angles?: { az: number; el: 
 let opened: Item | undefined
 const isOpened = (item: Item) => item === opened
 
+/**
+ * スマホでは共有シートを開き、そこから写真に保存できるようにする。PC と、共有できないブラウザではダウンロードする。
+ * 共有はボタンを押した流れの中で呼ばないと断られるので、画像は待たずに作る（toBlob は非同期なので使わない）。
+ */
 function savePng() {
+  if (!selected) return
   render()
-  canvas.toBlob((blob) => {
-    if (!blob || !selected) return
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(blob)
-    link.download = `${selected.loaded.file.replace(/\.(yaml|yml|json)$/, '')}.png`
-    link.click()
-    URL.revokeObjectURL(link.href)
-  })
+  const name = `${selected.loaded.file.replace(/\.(yaml|yml|json)$/, '')}.png`
+  const blob = dataUrlToBlob(canvas.toDataURL('image/png'))
+  const file = new File([blob], name, { type: 'image/png' })
+
+  const touch = matchMedia('(pointer: coarse)').matches
+  if (touch && navigator.canShare?.({ files: [file] })) {
+    navigator.share({ files: [file] }).catch((e: DOMException) => {
+      // 共有シートを閉じただけなら何もしない。共有できなかったときはダウンロードに切り替える。
+      if (e.name !== 'AbortError') download(blob, name)
+    })
+  } else {
+    download(blob, name)
+  }
+}
+
+function download(blob: Blob, name: string) {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = name
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
+
+function dataUrlToBlob(url: string): Blob {
+  const binary = atob(url.slice(url.indexOf(',') + 1))
+  return new Blob([Uint8Array.from(binary, (c) => c.charCodeAt(0))], { type: 'image/png' })
 }
 
 // URL に入れる形: gzip して base64url（+ / を - _ にし、末尾の = を省いた base64）にする。
