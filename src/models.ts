@@ -4,6 +4,9 @@ import { findPlug, findSocket, type DirSpec } from './connectors'
 import { common, parts, type Part, type Vec2 } from './parts'
 import { findOverlaps } from './solids'
 
+// 向きの選び方を探すときの、配置をやり直す回数の上限。間違ったモデルで探索が長引かないようにする。
+const MAX_TRIES = 1000
+
 export interface ModelPart {
   id: string
   /** パーツ番号。引用符なしで書かれると数値になるので、どちらも受け付ける。 */
@@ -106,50 +109,165 @@ function solve(model: Model): { placed: PlacedPart[]; errors: string[] } {
   }
 
   const first = entries.values().next().value
-  if (first) first.matrix = new THREE.Matrix4()
 
   // エラーの見出し。YAML の配列番号と取り違えないよう「何番目」と書き、どの接続かわかるよう id を添える。
-  let pending = (model.joints ?? []).map((joint, i) => ({
+  const all = (model.joints ?? []).map((joint, i) => ({
     joint,
     label: `${i + 1}番目の接続（${joint.plug?.part} → ${joint.socket?.part}）`,
   }))
-  for (let progressed = true; progressed && pending.length > 0; ) {
-    progressed = false
-    const rest: typeof pending = []
-    for (const item of pending) {
-      const { joint, label } = item
-      const socket = entries.get(joint.socket?.part)
-      const plug = entries.get(joint.plug?.part)
-      if (!socket || !plug) {
-        const missing = socket ? joint.plug?.part : joint.socket?.part
-        errors.push(`${label}: パーツ id "${missing}" がない`)
-        progressed = true
-        continue
-      }
-      if (!socket.matrix && !plug.matrix) {
-        rest.push(item)
-        continue
-      }
-      progressed = true
-      let socketToPlug: THREE.Matrix4
+
+  // 接続の取りうる姿勢。via / roll を省いた接続は既定の値から順に全部、書いてあれば1つ。
+  // 配置は何度もやり直すので、接続ごとに覚えておく。
+  const transformCache = new Map<JointSpec, THREE.Matrix4[] | Error>()
+  const transformsOf = (joint: JointSpec): THREE.Matrix4[] => {
+    if (!transformCache.has(joint)) {
+      const [socket, plug] = [entries.get(joint.socket.part)!, entries.get(joint.plug.part)!]
       try {
-        socketToPlug = jointTransform(socket.part, plug.part, joint)
+        transformCache.set(joint, jointTransforms(socket.part, plug.part, joint))
       } catch (e) {
-        errors.push(`${label}: ${(e as Error).message}`)
-        continue
-      }
-      if (socket.matrix && plug.matrix) {
-        if (!sameMatrix(socket.matrix.clone().multiply(socketToPlug), plug.matrix)) {
-          errors.push(`${label}: 他の接続で決まった位置と合わない`)
-        }
-      } else if (socket.matrix) {
-        plug.matrix = socket.matrix.clone().multiply(socketToPlug)
-      } else {
-        socket.matrix = plug.matrix!.clone().multiply(socketToPlug.invert())
+        transformCache.set(joint, e as Error)
       }
     }
-    pending = rest
+    const cached = transformCache.get(joint)!
+    if (cached instanceof Error) throw cached
+    return cached
   }
+  // 位置の決まった2つのパーツのあいだで、接続が成り立つか。
+  const fits = (joint: JointSpec): boolean => {
+    const [socket, plug] = [entries.get(joint.socket.part)!, entries.get(joint.plug.part)!]
+    try {
+      return transformsOf(joint).some((t) => sameMatrix(socket.matrix!.clone().multiply(t), plug.matrix!))
+    } catch {
+      return true // 指定の誤りは、その接続を処理するときにエラーにする
+    }
+  }
+  // id のパーツと、位置の決まったほかのパーツをつなぐ接続（except を除く）。
+  const linksOf = (id: string, except: JointSpec) =>
+    all
+      .map((item) => item.joint)
+      .filter((j) => j !== except && entries.has(j.socket?.part) && entries.has(j.plug?.part))
+      .filter((j) => (j.socket.part === id) !== (j.plug.part === id))
+
+  /**
+   * joints をたどって1回配置する。向きの候補が複数残る所（分かれ道）では choices[k] 番目の候補を選ぶ（省略は 0）。
+   * 対称なパーツは裏返しても形は同じだが座標の振り方が変わるので、選び方で後の接続が合ったり合わなかったりする。
+   * stop なら、食い違った時点でやめる（選び方を探すとき）。
+   */
+  const attempt = (choices: number[], stop: boolean) => {
+    for (const entry of entries.values()) entry.matrix = undefined
+    if (first) first.matrix = new THREE.Matrix4()
+    const errors: string[] = []
+    const sizes: number[] = [] // 分かれ道ごとの候補の数
+    let mismatch = false
+
+    let pending = all
+    // 向きを決める手がかりがない接続は後回しにする。それでも進まなくなったら、1つだけ既定の向きで置く。
+    let force = false
+    while (pending.length > 0) {
+      let progressed = false
+      const rest: typeof pending = []
+      for (const item of pending) {
+        const { joint, label } = item
+        const socket = entries.get(joint.socket?.part)
+        const plug = entries.get(joint.plug?.part)
+        if (!socket || !plug) {
+          const missing = socket ? joint.plug?.part : joint.socket?.part
+          errors.push(`${label}: パーツ id "${missing}" がない`)
+          progressed = true
+          continue
+        }
+        if (!socket.matrix && !plug.matrix) {
+          rest.push(item)
+          continue
+        }
+
+        let candidates: THREE.Matrix4[]
+        try {
+          candidates = transformsOf(joint)
+        } catch (e) {
+          errors.push(`${label}: ${(e as Error).message}`)
+          progressed = true
+          continue
+        }
+
+        if (socket.matrix && plug.matrix) {
+          progressed = true
+          if (!fits(joint)) {
+            errors.push(`${label}: 他の接続で決まった位置と合わない`)
+            mismatch = true
+            if (stop) return { errors, sizes, mismatch }
+          }
+          continue
+        }
+
+        // ここで位置が決まるパーツ。向きの候補が複数あれば、そのパーツにつながるほかの接続と合うものを選ぶ。
+        // 候補を試すあいだ free.matrix を仮に置くので、どちらが置き済みかは先に決めておく。
+        const [freeId, free, fixed] = socket.matrix
+          ? [joint.plug.part, plug, socket.matrix]
+          : [joint.socket.part, socket, plug.matrix!]
+        const place = (t: THREE.Matrix4) =>
+          free === plug ? fixed.clone().multiply(t) : fixed.clone().multiply(t.clone().invert())
+        const links = linksOf(freeId, joint)
+        const placedLinks = links.filter(
+          (j) => entries.get(j.socket.part === freeId ? j.plug.part : j.socket.part)!.matrix,
+        )
+        // 向きが書いてある接続（候補1つ）はそのまま置き、食い違いはほかの接続の側で「合わない」にする。
+        const matches =
+          candidates.length === 1
+            ? candidates
+            : candidates.filter((t) => {
+                free.matrix = place(t)
+                return placedLinks.every(fits)
+              })
+        free.matrix = undefined
+        // 候補が複数残り、まだ位置の決まっていない相手との接続があるなら、その相手が置かれるまで待つ。
+        // 2か所で留めても、2か所を結ぶ線のまわりに回せる（裏返せる）ことがあり、3か所目で決まる。
+        if (matches.length > 1 && placedLinks.length < links.length && !force) {
+          rest.push(item)
+          continue
+        }
+        force = false
+        progressed = true
+
+        if (matches.length === 0) {
+          errors.push(`${label}: どの via / roll でも、${freeId} につながるほかの接続と合わない`)
+          mismatch = true
+          if (stop) return { errors, sizes, mismatch }
+          free.matrix = place(candidates[0])
+          continue
+        }
+        let chosen = 0
+        if (matches.length > 1) {
+          chosen = Math.min(choices[sizes.length] ?? 0, matches.length - 1)
+          sizes.push(matches.length)
+        }
+        free.matrix = place(matches[chosen])
+      }
+      pending = rest
+      if (!progressed) {
+        if (force || pending.length === 0) break
+        force = true
+      }
+    }
+    return { errors, sizes, mismatch }
+  }
+
+  // 食い違いのない選び方を、最後の分かれ道から順に変えて探す（深さ優先）。
+  // 見つからなければ、すべて最初の候補を選んだ配置でエラーを出す。
+  let choices: number[] = []
+  let found = false
+  for (let tries = 0; tries < MAX_TRIES; tries++) {
+    const { sizes, mismatch } = attempt(choices, true)
+    if (!mismatch) {
+      found = true
+      break
+    }
+    let i = sizes.length - 1
+    while (i >= 0 && (choices[i] ?? 0) + 1 >= sizes[i]) i--
+    if (i < 0) break
+    choices = [...Array.from({ length: i }, (_, k) => choices[k] ?? 0), (choices[i] ?? 0) + 1]
+  }
+  errors.push(...attempt(found ? choices : [], false).errors)
 
   const placed: PlacedPart[] = []
   for (const { spec, part, matrix } of entries.values()) {
@@ -167,6 +285,36 @@ function solve(model: Model): { placed: PlacedPart[]; errors: string[] } {
     errors.push(`${a} と ${b} が重なっている（約${+volume.toFixed(1)}マス分、${a} の ${where} 付近）`)
   }
   return { placed, errors }
+}
+
+/**
+ * 接続の取りうる姿勢。via と roll が書いてあれば1つ。
+ * 省いてあれば、指定できる値を既定（via は凹なら open・穴なら front、roll は 0）から順に並べる。
+ * どの値でも差せなければ、既定の値のエラーを投げる。
+ */
+function jointTransforms(socketPart: Part, plugPart: Part, joint: JointSpec): THREE.Matrix4[] {
+  if (joint.via !== undefined && joint.roll !== undefined) return [jointTransform(socketPart, plugPart, joint)]
+  const socket = findSocket(socketPart, joint.socket.at)
+  const plug = findPlug(plugPart, joint.plug.at, joint.plug.dir)
+  const vias: JointSpec['via'][] =
+    joint.via !== undefined ? [joint.via] : socket.type === 'slot' ? ['open', 'front', 'back'] : ['front', 'back']
+  // 丸い軸はどの角度でもよいが、候補は 45° 刻みで探す。
+  const step = plug.type === 'shaft' || plug.round ? 45 : 90
+  const rolls = joint.roll !== undefined ? [joint.roll] : Array.from({ length: 360 / step }, (_, i) => i * step)
+
+  const results: THREE.Matrix4[] = []
+  let firstError: unknown
+  for (const via of vias) {
+    for (const roll of rolls) {
+      try {
+        results.push(jointTransform(socketPart, plugPart, { ...joint, via, roll }))
+      } catch (e) {
+        firstError ??= e
+      }
+    }
+  }
+  if (results.length === 0) throw firstError
+  return results
 }
 
 /** 受ける側のパーツの座標系から見た、入る側のパーツの姿勢。 */
