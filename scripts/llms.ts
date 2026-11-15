@@ -24,6 +24,7 @@ const partSections = parts
       `### part: "${p.number}"（${Number(p.number)}番）`,
       `大きさ ${p.size.join(' × ')} 単位。色 ${p.colors.join(', ')}`,
     ]
+    if (p.note) lines.push(p.note)
     if (p.kind === 'grid') lines.push('```', ...gridRows(p), '```')
     else if (p.kind === 'custom') {
       lines.push('マス目に沿わない形。plug にできるのは、下の凸と丸い軸、それに直線の縁の上の点。')
