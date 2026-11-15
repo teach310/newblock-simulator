@@ -7,12 +7,13 @@
 name: ペダル
 
 parts:
+  # 床: 背骨（スポンジとセンサーを置く）。上の辺を奥へ倒して寝かせ、作品全体の向きを決める
+  - { id: s1, part: "018", color: dg, rotate: [-90, 0, 0] }
   - { id: sr, part: "005", color: lg }     # かかとの支え・右（車軸の受け）
   - { id: t1, part: "018", color: dg }     # 床: かかとの足（横向き）
   - { id: sl, part: "005", color: lg }     # かかとの支え・左
   - { id: axle, part: "015", color: w }    # ちょうつがいの車軸
   - { id: tread, part: "018", color: dg }  # 踏み板（上の板）
-  - { id: s1, part: "018", color: dg }     # 床: 背骨（スポンジとセンサーを置く）
   - { id: t2, part: "018", color: dg }     # 床: 箱の手前の足（横向き）
   - { id: wa_r, part: "005", color: w }    # 箱の壁・手前・右
   - { id: wa_l, part: "005", color: w }    # 箱の壁・手前・左

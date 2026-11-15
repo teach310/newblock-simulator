@@ -24,7 +24,8 @@ import urllib.request
 SITE = os.environ.get("NEWBLOCK_SITE", "https://newblock-simulator.eiscue.workers.dev")
 
 # 全体の形をつかむための標準の4方向（名前, 左右の角度, 上下の角度）。
-VIEWS = [("front-right", 30, 20), ("back-left", 210, 20), ("side", 90, 5), ("top", 0, 75)]
+# side の左右の角度は None で、外寸の長い辺が写る向きを views で選ぶ。
+VIEWS = [("front-right", 30, 20), ("back-left", 210, 20), ("side", None, 5), ("top", 0, 75)]
 
 CHROME_NAMES = [
     "google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
@@ -76,7 +77,15 @@ def check(model):
         sys.exit("検証結果を取得できなかった。\n" + result.stderr[-500:])
     report = html.unescape(match.group(1)).strip()
     print(report)
-    return "✗" not in report
+    return report
+
+
+def side_azimuth(report):
+    """真横の左右の角度。横（x）が奥行（z）以上なら正面（0）から、そうでなければ右（90）から見て、長い辺を写す。"""
+    match = re.search(r"外寸 横([\d.]+) × 高さ[\d.]+ × 奥行([\d.]+)", report)
+    if not match:
+        return 90
+    return 0 if float(match.group(1)) >= float(match.group(2)) else 90
 
 
 def render(model, out, az, el, size):
@@ -111,14 +120,15 @@ def main():
     elif args.command == "url":
         print(f"{SITE}/#model={encode(args.model)}")
     elif args.command == "check":
-        sys.exit(0 if check(args.model) else 1)
+        sys.exit(0 if "✗" not in check(args.model) else 1)
     elif args.command == "render":
         render(args.model, args.out, args.az, args.el, args.size)
     elif args.command == "views":
-        ok = check(args.model)
+        report = check(args.model)
+        side = side_azimuth(report)
         for name, az, el in VIEWS:
-            render(args.model, os.path.join(args.out, f"{name}.png"), az, el, args.size)
-        sys.exit(0 if ok else 1)
+            render(args.model, os.path.join(args.out, f"{name}.png"), side if az is None else az, el, args.size)
+        sys.exit(0 if "✗" not in report else 1)
 
 
 if __name__ == "__main__":

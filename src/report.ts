@@ -13,15 +13,15 @@ export function modelReport(model: LoadedModel): string[] {
   }
   lines.push(`パーツ ${model.placed.length}個: ${[...counts].map(([k, n]) => `${k}×${n}`).join('、')}`)
 
-  // 外寸は最初のパーツの向きを基準にした箱の大きさ。横は最初のパーツの x、高さは y、奥行は z。
+  // 外寸は作品の向き（最初のパーツとその rotate）を基準にした箱の大きさ。横は x、高さは y、奥行は z。
   const size = boundingSize(model.placed)
   const units = size.toArray().map((v) => +v.toFixed(2))
   const mm = size.toArray().map((v) => Math.round(v * common.unit_mm))
   lines.push(`外寸 横${units[0]} × 高さ${units[1]} × 奥行${units[2]} 単位（${mm.join(' × ')} mm）`)
 
   // 各パーツの占める範囲。外寸が同じでも向きを間違えたパーツは範囲でわかる。
-  // 座標は最初のパーツのローカル座標（grid なら左下の裏が原点）。x が右、y が上、z が手前（表）。
-  lines.push('パーツの範囲（単位。最初のパーツの座標で x 右・y 上・z 手前）:')
+  // 原点は最初のパーツの原点（grid なら左下の裏）。x が右、y が上、z が手前。rotate を書くと最初のパーツごと回る。
+  lines.push('パーツの範囲（単位。x 右・y 上・z 手前。原点は最初のパーツの原点）:')
   for (const p of model.placed) {
     const { min, max } = partBounds(p)
     const range = (['x', 'y', 'z'] as const).map((a) => `${a} ${num(min[a])}〜${num(max[a])}`).join('、')
