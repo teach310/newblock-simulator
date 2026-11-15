@@ -2,6 +2,7 @@
 
 学研ニューブロックの作品を AI が設計し、3D で表示する Web アプリ（Vite + TypeScript + Three.js）。
 Cloudflare Workers の静的アセットとして公開している（https://newblock-simulator.eiscue.workers.dev）。
+main にマージすると Cloudflare Workers の GitHub 連携で自動で公開される（手でデプロイしない）。
 
 - `npm run dev` で開発サーバー。YAML を保存すると画面が再読み込みされる。
 - 変更したら `npm run build` が通ることを確認する。

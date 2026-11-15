@@ -7,7 +7,6 @@
     "build": "tsc --noEmit && npm run llms && vite build",
     "typecheck": "tsc --noEmit",
     "preview": "npm run build && wrangler dev",
-    "deploy": "npm run build && wrangler deploy",
     "check": "vite-node scripts/check.ts",
     "llms": "vite-node scripts/llms.ts"
   },
