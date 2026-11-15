@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 画面の上の帯と同じ青に、黄色いブロック（ロゴと同じ形）。
+       ホーム画面で丸や角丸に切り抜かれても欠けないよう、ブロックは中央の円（直径 80%）の中に収める。 -->
+  <rect width="512" height="512" fill="#1f6fe5" />
+  <g transform="translate(116 109) scale(56)" stroke="#1d2a44" stroke-width="0.22" stroke-linejoin="round">
+    <path transform="translate(0 0.25)" fill="#1d2a44" fill-rule="evenodd"
+      d="M1 0h1v1h1V0h1v1h1v1H4v1h1v1H4v1H3V4H2v1H1V4H0V3h1V2H0V1h1zM2 2v1h1V2z" />
+    <path fill="#ffd426" fill-rule="evenodd"
+      d="M1 0h1v1h1V0h1v1h1v1H4v1h1v1H4v1H3V4H2v1H1V4H0V3h1V2H0V1h1zM2 2v1h1V2z" />
+  </g>
+</svg>

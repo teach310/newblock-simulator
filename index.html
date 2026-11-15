@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>ニューブロック シミュレーター</title>
+    <!-- ホーム画面に追加したときの名前・アイコン・色。 -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="ニューブロック" />
+    <meta name="theme-color" content="#1f6fe5" />
+    <!-- ホーム画面から開いたとき、時計などの帯を透かして上の帯の青を見せる（上の帯は帯の高さだけ下げてある）。 -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
@@ -28,6 +36,11 @@
       body {
         height: 100%;
         margin: 0;
+      }
+      /* ページの地の色。スマホのブラウザは、この色で画面上端（時計などの帯）を塗るので、上の帯と同じ青にする。
+         画面の中身は body が塗る。 */
+      html {
+        background: var(--blue);
       }
       body {
         display: grid;
