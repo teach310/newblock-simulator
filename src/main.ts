@@ -4,6 +4,7 @@ import { partEdges, partGeometry } from './geometry'
 import { models, parseModel, type LoadedModel } from './models'
 import { common, parts, type LoadedPart, type Part } from './parts'
 import { modelReport } from './report'
+import { buildScenery, disposeScenery, SCENERY_KINDS } from './scenery'
 
 type Item =
   | { kind: 'part'; loaded: LoadedPart }
@@ -14,6 +15,7 @@ type Item =
 //   model: モデルの YAML を gzip して base64url にしたもの（AI や他の人から渡されたモデル）
 //   item:  同梱のモデルやパーツ（model/box-005, part/001）
 //   az, el: カメラの角度（度）。az は左右、el は上下
+//   bg:    作品の背景の風景（meadow = 草原, beach = 海辺, night = 夜）。省略すると無地
 //   view:  image = 3D だけを表示、report = 検証結果のテキストだけを表示
 const params = new URLSearchParams(location.hash.slice(1))
 
@@ -25,13 +27,17 @@ const problemCountEl = document.querySelector<HTMLElement>('#problem-count')!
 const swatchesEl = document.querySelector<HTMLElement>('#swatches')!
 const nameEl = document.querySelector<HTMLElement>('#name')!
 const tabButtons = [...document.querySelectorAll<HTMLButtonElement>('.tabs button')]
+const scenesEl = document.querySelector<HTMLElement>('#scenes')!
+const sceneButtons = [...scenesEl.querySelectorAll<HTMLButtonElement>('button')]
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
 renderer.setPixelRatio(window.devicePixelRatio)
 
 const scene = new THREE.Scene()
-scene.background = new THREE.Color('#f2f6fd')
-scene.add(new THREE.HemisphereLight('#ffffff', '#9aa0a8', 1.6))
+const STAGE_COLOR = new THREE.Color('#f2f6fd')
+scene.background = STAGE_COLOR
+const hemi = new THREE.HemisphereLight('#ffffff', '#9aa0a8', 1.6)
+scene.add(hemi)
 // 光はカメラについて回るので、どの角度から見ても手前の面が明るい。
 const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 500)
 const sun = new THREE.DirectionalLight('#ffffff', 1.6)
@@ -49,6 +55,9 @@ controls.addEventListener('end', () => {
 // 選択中のパーツやモデルの表示物をまとめて入れ替える。
 const stage = new THREE.Group()
 scene.add(stage)
+// 作品の背景の風景。パーツには出さない。
+const backdrop = new THREE.Group()
+scene.add(backdrop)
 
 const items: Item[] = [
   ...models.map((loaded): Item => ({ kind: 'model', loaded })),
@@ -63,6 +72,7 @@ const DEFAULT_ANGLES = { part: { az: 11, el: 8 }, model: { az: 30, el: 20 } }
 let selected: Item | undefined
 let colorCode: string | undefined
 let angles = { az: 0, el: 0 }
+let sceneryKind = SCENERY_KINDS.find((kind) => kind === params.get('bg'))
 
 function render() {
   renderer.render(scene, camera)
@@ -98,6 +108,7 @@ function show(item: Item, options: { keepCamera?: boolean; angles?: { az: number
       stage.add(object)
     }
   }
+  applyScenery()
   if (!options.keepCamera) {
     angles = options.angles ?? { ...DEFAULT_ANGLES[item.kind] }
     frame()
@@ -108,6 +119,28 @@ function show(item: Item, options: { keepCamera?: boolean; angles?: { az: number
   renderInfo()
   syncUrl()
   render()
+}
+
+/** 選んだ風景を作品のまわりに置き、空の色と光を合わせる。無地のときは元に戻す。 */
+function applyScenery() {
+  for (const child of backdrop.children) disposeScenery(child)
+  backdrop.clear()
+  const kind = selected?.kind === 'model' ? sceneryKind : undefined
+  const box = new THREE.Box3().setFromObject(stage)
+  const scenery = kind && !box.isEmpty() ? buildScenery(kind, box) : undefined
+  if (scenery) backdrop.add(scenery.object)
+  scene.background = scenery ? null : STAGE_COLOR
+  scene.fog = scenery?.fog ?? null
+  hemi.color.set(scenery?.hemi.sky ?? '#ffffff')
+  hemi.groundColor.set(scenery?.hemi.ground ?? '#9aa0a8')
+  hemi.intensity = scenery?.hemi.intensity ?? 1.6
+  sun.color.set(scenery?.sun.color ?? '#ffffff')
+  sun.intensity = scenery?.sun.intensity ?? 1.6
+  camera.far = Math.max(500, (scenery?.radius ?? 0) * 2)
+  camera.updateProjectionMatrix()
+
+  scenesEl.hidden = selected?.kind !== 'model'
+  for (const button of sceneButtons) button.setAttribute('aria-pressed', String((button.dataset.bg || undefined) === sceneryKind))
 }
 
 /** パーツ1個の立体と稜線。 */
@@ -188,6 +221,7 @@ function syncUrl() {
   else if (items.includes(selected) && !isOpened(selected)) next.set('item', itemKey(selected))
   next.set('az', String(Math.round(angles.az)))
   next.set('el', String(Math.round(angles.el)))
+  if (sceneryKind) next.set('bg', sceneryKind)
   if (params.get('view')) next.set('view', params.get('view')!)
   history.replaceState(null, '', `#${next}`)
 }
@@ -416,6 +450,15 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.presets butt
   button.addEventListener('click', () => {
     angles = { az: Number(button.dataset.az), el: Number(button.dataset.el) }
     frame()
+    syncUrl()
+    render()
+  })
+}
+// 背景の風景のボタン。data-bg が空なら無地。
+for (const button of sceneButtons) {
+  button.addEventListener('click', () => {
+    sceneryKind = SCENERY_KINDS.find((kind) => kind === button.dataset.bg)
+    applyScenery()
     syncUrl()
     render()
   })

@@ -19,6 +19,7 @@ main にマージすると Cloudflare Workers の GitHub 連携で自動で公�
 
 - `model`: モデルの YAML を gzip して base64url にしたもの（gzip なしも読める）。`item`: 同梱のモデルやパーツ。
 - `az` / `el`: カメラの左右 / 上下の角度（度）。
+- `bg`: 作品の背景の風景（`meadow` / `beach` / `night`。`src/scenery.ts`）。省略すると無地。
 - `view=image`: 3D だけを表示。`view=report`: 検証結果のテキストだけを `<pre id="report">` に出す。
 - 外部の AI 向けの説明は `/llms.txt`。`scripts/llms.ts` がパーツ DB から `public/llms.txt` を生成する（コミットしない）。
   モデルの形式や URL の項目を変えたら、このスクリプトの文面も直す。

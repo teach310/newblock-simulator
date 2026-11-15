@@ -327,8 +327,56 @@
         display: flex;
         gap: 6px;
       }
-      #problems {
+      /* 右上: 背景の切り替えと問題。 */
+      #corner {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 10px;
         margin-left: auto;
+        max-width: 100%;
+        pointer-events: none;
+      }
+      #corner > * {
+        pointer-events: auto;
+      }
+      /* 背景の風景。ボタンの絵がそのまま風景の見本になっている。 */
+      #scenes {
+        display: flex;
+        gap: 8px;
+        padding: 7px 10px;
+        border: 2px solid var(--ink);
+        border-radius: 14px;
+        background: var(--panel);
+      }
+      #scenes[hidden] {
+        display: none;
+      }
+      #scenes button {
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border: 2px solid var(--ink);
+        border-radius: 50%;
+        cursor: pointer;
+      }
+      #scenes button[aria-pressed='true'] {
+        outline: 3px solid var(--ink);
+        outline-offset: 2px;
+      }
+      #scenes [data-bg=''] {
+        background: var(--stage);
+      }
+      #scenes [data-bg='meadow'] {
+        background: linear-gradient(#62b0f2 0 55%, #7cc75a 55%);
+      }
+      #scenes [data-bg='beach'] {
+        background: linear-gradient(#62b0f2 0 42%, #2a9ad8 42% 66%, #f1dc9f 66%);
+      }
+      #scenes [data-bg='night'] {
+        background: radial-gradient(circle at 68% 30%, #fff3c4 0 3px, transparent 3.5px), linear-gradient(#0b1636 0 60%, #22423a 60%);
+      }
+      #problems {
         max-width: min(360px, 100%);
         border: 2px solid var(--ink);
         border-radius: 14px;
@@ -506,10 +554,18 @@
           <span id="name"></span>
           <div id="swatches"></div>
         </div>
-        <details id="problems" hidden>
-          <summary><span class="flag"></span><span id="problem-count"></span></summary>
-          <ul id="errors"></ul>
-        </details>
+        <div id="corner">
+          <div id="scenes" role="group" aria-label="背景" hidden>
+            <button type="button" data-bg="" title="なし" aria-label="なし"></button>
+            <button type="button" data-bg="meadow" title="草原" aria-label="草原"></button>
+            <button type="button" data-bg="beach" title="海辺" aria-label="海辺"></button>
+            <button type="button" data-bg="night" title="夜" aria-label="夜"></button>
+          </div>
+          <details id="problems" hidden>
+            <summary><span class="flag"></span><span id="problem-count"></span></summary>
+            <ul id="errors"></ul>
+          </details>
+        </div>
       </div>
       <div id="toolbar">
         <div class="presets">
