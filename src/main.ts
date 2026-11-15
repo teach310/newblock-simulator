@@ -153,7 +153,10 @@ function frame() {
   placeCamera(distance)
 }
 
-/** az = 0, el = 0 が正面（最初のパーツの表側）。az は右回り、el は上向きが正。 */
+/**
+ * az = 0, el = 0 が正面（z の大きい側。rotate がなければ最初のパーツの表側）。
+ * az は右回り、el は上向きが正。
+ */
 function placeCamera(distance = camera.position.distanceTo(controls.target)) {
   const az = THREE.MathUtils.degToRad(angles.az)
   const el = THREE.MathUtils.degToRad(THREE.MathUtils.clamp(angles.el, -89, 89))

@@ -12,6 +12,12 @@ export interface ModelPart {
   /** パーツ番号。引用符なしで書かれると数値になるので、どちらも受け付ける。 */
   part: string | number
   color?: string
+  /**
+   * 最初のパーツだけに書ける、作品全体の向き。x・y・z 軸まわりの角度（度）で、この順に回す。
+   * 正の向きは、x で上の辺が手前へ倒れ、y で右の辺が奥へ回り、z で正面から見て反時計回り。
+   * 書かなければ図のとおり立てて置く（表が手前、図の上が上）。
+   */
+  rotate?: [number, number, number]
 }
 
 /**
@@ -269,13 +275,32 @@ function solve(model: Model): { placed: PlacedPart[]; errors: string[] } {
   }
   errors.push(...attempt(found ? choices : [], false).errors)
 
+  // 作品全体の向き（最初のパーツの rotate）。位置をすべて決めてから回すので、接続の計算には関わらない。
+  let turn: THREE.Matrix4 | undefined
+  for (const [i, spec] of (model.parts ?? []).entries()) {
+    if (spec.rotate === undefined) continue
+    const angles = spec.rotate
+    if (i > 0) {
+      errors.push(`${spec.id}: rotate は最初のパーツにだけ書ける（ほかのパーツの向きは接続で決まる）`)
+    } else if (!Array.isArray(angles) || angles.length !== 3 || angles.some((a) => typeof a !== 'number')) {
+      errors.push(`${spec.id}: rotate は [x, y, z] の3つの角度（度）で書く`)
+    } else {
+      const [x, y, z] = angles.map((a) => THREE.MathUtils.degToRad(a))
+      turn = new THREE.Matrix4()
+        .makeRotationZ(z)
+        .multiply(new THREE.Matrix4().makeRotationY(y))
+        .multiply(new THREE.Matrix4().makeRotationX(x))
+    }
+  }
+
   const placed: PlacedPart[] = []
   for (const { spec, part, matrix } of entries.values()) {
     if (!matrix) {
       errors.push(`${spec.id}: 最初のパーツ（${first!.spec.id}）からつながっていない`)
       continue
     }
-    placed.push({ id: spec.id, part, color: spec.color ?? part.colors[0], matrix })
+    const turned = turn ? turn.clone().multiply(matrix) : matrix
+    placed.push({ id: spec.id, part, color: spec.color ?? part.colors[0], matrix: turned })
   }
   for (const p of placed) {
     if (!common.colors[p.color]) errors.push(`${p.id}: 色コード "${p.color}" が _common.yaml にない`)
