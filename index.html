@@ -10,8 +10,6 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="ニューブロック" />
     <meta name="theme-color" content="#1f6fe5" />
-    <!-- ホーム画面から開いたとき、時計などの帯を透かして上の帯の青を見せる（上の帯は帯の高さだけ下げてある）。 -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
@@ -79,6 +77,19 @@
       }
       .key.yellow {
         background: var(--yellow);
+      }
+
+      /* iPhone の Safari は、画面上端に固定された要素があるとその色で時計の帯を塗り、なければ帯の下をぼかす。
+         上の帯は固定していないので、帯の裏に同じ青の固定要素を置いて、Safari に青で塗らせる。 */
+      #topfill {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 1;
+        height: calc(env(safe-area-inset-top) + 24px);
+        background: var(--blue);
+        pointer-events: none;
       }
 
       /* 上の帯。下の縁はブロックの凹凸。 */
@@ -438,6 +449,7 @@
       body[data-view='image'] {
         display: block;
       }
+      body[data-view='image'] #topfill,
       body[data-view='image'] #top,
       body[data-view='image'] #side,
       body[data-view='image'] #overlay,
@@ -452,6 +464,7 @@
         display: block;
         background: #fff;
       }
+      body[data-view='report'] #topfill,
       body[data-view='report'] #top,
       body[data-view='report'] #side,
       body[data-view='report'] #main {
@@ -467,6 +480,7 @@
     </style>
   </head>
   <body>
+    <div id="topfill" aria-hidden="true"></div>
     <header id="top">
       <div class="brand">
         <!-- 1番のブロックの形 -->
