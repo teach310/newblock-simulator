@@ -20,15 +20,17 @@ const params = new URLSearchParams(location.hash.slice(1))
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!
 const listEl = document.querySelector<HTMLElement>('#list')!
 const errorsEl = document.querySelector<HTMLElement>('#errors')!
+const problemsEl = document.querySelector<HTMLDetailsElement>('#problems')!
+const problemCountEl = document.querySelector<HTMLElement>('#problem-count')!
 const swatchesEl = document.querySelector<HTMLElement>('#swatches')!
-const azInput = document.querySelector<HTMLInputElement>('#az')!
-const elInput = document.querySelector<HTMLInputElement>('#el')!
+const nameEl = document.querySelector<HTMLElement>('#name')!
+const tabButtons = [...document.querySelectorAll<HTMLButtonElement>('.tabs button')]
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
 renderer.setPixelRatio(window.devicePixelRatio)
 
 const scene = new THREE.Scene()
-scene.background = new THREE.Color('#f4f5f7')
+scene.background = new THREE.Color('#f2f6fd')
 scene.add(new THREE.HemisphereLight('#ffffff', '#9aa0a8', 1.6))
 // 光はカメラについて回るので、どの角度から見ても手前の面が明るい。
 const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 500)
@@ -101,6 +103,7 @@ function show(item: Item, options: { keepCamera?: boolean; angles?: { az: number
     frame()
   }
 
+  setTab(item.kind)
   renderList()
   renderInfo()
   syncUrl()
@@ -167,8 +170,6 @@ function placeCamera(distance = camera.position.distanceTo(controls.target)) {
     .multiplyScalar(distance)
     .add(controls.target)
   controls.update()
-  azInput.value = String(Math.round(angles.az))
-  elInput.value = String(Math.round(angles.el))
 }
 
 /** マウスで回したあとの角度を読み取る。 */
@@ -178,8 +179,6 @@ function readAngles() {
     az: THREE.MathUtils.radToDeg(Math.atan2(offset.x, offset.z)),
     el: THREE.MathUtils.radToDeg(Math.asin(offset.y / offset.length())),
   }
-  azInput.value = String(Math.round(angles.az))
-  elInput.value = String(Math.round(angles.el))
 }
 
 function syncUrl() {
@@ -194,43 +193,129 @@ function syncUrl() {
 }
 
 function renderList() {
+  // 3D だけ・検証結果だけの表示では、一覧は見えないので作らない。
+  if (params.get('view')) return
   listEl.replaceChildren()
   const section = (title: string, kind: Item['kind']) => {
-    const heading = document.createElement('h1')
+    const sectionEl = document.createElement('section')
+    sectionEl.dataset.kind = kind
+    const heading = document.createElement('h2')
     heading.textContent = title
-    listEl.append(heading)
+    const group = document.createElement('div')
+    group.className = kind === 'model' ? 'models' : 'parts'
+    sectionEl.append(heading, group)
+    listEl.append(sectionEl)
+
     for (const item of items.filter((i) => i.kind === kind && !isHidden(i))) {
       const button = document.createElement('button')
+      button.type = 'button'
       button.className = item === selected ? 'selected' : ''
-      const name = document.createElement('span')
-      const meta = document.createElement('span')
-      meta.className = 'meta'
       if (item.kind === 'part') {
+        // パーツは小さい絵の札。色は、そのパーツにある色から、隣と変わるように番号で選ぶ。
         const part = item.loaded.part
-        name.textContent = part ? `${Number(part.number)}番` : item.loaded.file
-        meta.textContent = part?.kind ?? ''
+        button.title = itemName(item)
+        if (part && item.loaded.errors.length === 0) {
+          const image = document.createElement('img')
+          image.src = thumbnail(part, part.colors[Number(part.number) % part.colors.length])
+          image.alt = button.title
+          button.append(image)
+        } else {
+          button.textContent = '?'
+        }
       } else {
-        name.textContent = item.loaded.name ?? item.loaded.file.replace('.yaml', '')
+        const name = document.createElement('span')
+        name.textContent = itemName(item)
+        button.append(name)
+        if (item.loaded.errors.length === 0) button.append(colorDots(item.loaded))
       }
       if (item.loaded.errors.length > 0) {
-        meta.textContent = 'エラー'
-        meta.classList.add('error')
+        const flag = document.createElement('span')
+        flag.className = 'flag'
+        flag.title = '問題あり'
+        button.append(flag)
       }
-      button.append(name, meta)
       button.addEventListener('click', () => show(item))
-      listEl.append(button)
-      // 一覧が横スクロールの帯になる狭い画面でも、選択中の項目が見えるようにする。
+      group.append(button)
       if (item === selected) queueMicrotask(() => button.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
     }
   }
-  section('モデル', 'model')
+  section('作品', 'model')
   section('パーツ', 'part')
+}
+
+/** 画面に出す名前。パーツは番号、作品は名前（なければファイル名）。 */
+function itemName(item: Item): string {
+  if (item.kind === 'part') return item.loaded.part ? `${Number(item.loaded.part.number)}番` : item.loaded.file
+  // URL で渡された名前のない作品は、ファイル名の代わりに「開いた作品」と出す。
+  if (!item.loaded.name && isOpened(item) && item.loaded.file === 'model') return '開いた作品'
+  return item.loaded.name ?? item.loaded.file.replace(/\.(yaml|yml|json)$/, '')
+}
+
+/** 作品に使っている色を、多い順に5つまで並べた粒。 */
+function colorDots(model: LoadedModel): HTMLElement {
+  const counts = new Map<string, number>()
+  for (const { color } of model.placed) counts.set(color, (counts.get(color) ?? 0) + 1)
+  const dots = document.createElement('span')
+  dots.className = 'dots'
+  for (const [code] of [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5)) {
+    const dot = document.createElement('i')
+    dot.style.background = common.colors[code]?.hex ?? '#999999'
+    dots.append(dot)
+  }
+  return dots
+}
+
+// 一覧の札に出す、パーツの小さい絵。1回描いたら使い回す。
+const thumbs = new Map<string, string>()
+let thumbStudio: { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera } | undefined
+
+function thumbnail(part: Part, code: string): string {
+  const key = `${part.number}/${code}`
+  const cached = thumbs.get(key)
+  if (cached) return cached
+
+  if (!thumbStudio) {
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    renderer.setSize(128, 128, false)
+    const scene = new THREE.Scene()
+    scene.add(new THREE.HemisphereLight('#ffffff', '#9aa0a8', 1.6))
+    const camera = new THREE.PerspectiveCamera(20, 1, 0.1, 500)
+    const light = new THREE.DirectionalLight('#ffffff', 1.6)
+    light.position.set(0.4, 0.8, 1)
+    camera.add(light)
+    scene.add(camera)
+    thumbStudio = { renderer, scene, camera }
+  }
+  const { renderer, scene, camera } = thumbStudio
+  const object = partObject(part, code)
+  scene.add(object)
+  const sphere = new THREE.Box3().setFromObject(object).getBoundingSphere(new THREE.Sphere())
+  const az = THREE.MathUtils.degToRad(DEFAULT_ANGLES.part.az)
+  const el = THREE.MathUtils.degToRad(DEFAULT_ANGLES.part.el)
+  camera.position
+    .set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el))
+    .multiplyScalar(sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)))
+    .add(sphere.center)
+  camera.lookAt(sphere.center)
+  renderer.render(scene, camera)
+  const url = renderer.domElement.toDataURL()
+  scene.remove(object)
+  thumbs.set(key, url)
+  return url
+}
+
+/** 狭い画面では、作品とパーツの一覧をタブで切り替える。 */
+function setTab(kind: Item['kind']) {
+  document.body.dataset.tab = kind
+  for (const tab of tabButtons) tab.setAttribute('aria-selected', String(tab.dataset.tab === kind))
 }
 
 function renderInfo() {
   swatchesEl.replaceChildren()
   errorsEl.replaceChildren()
+  problemsEl.hidden = true
   if (!selected) return
+  nameEl.textContent = itemName(selected)
 
   if (selected.kind === 'part' && selected.loaded.part) {
     for (const code of selected.loaded.part.colors ?? []) {
@@ -247,11 +332,14 @@ function renderInfo() {
       swatchesEl.append(button)
     }
   }
-  for (const message of selected.loaded.errors) {
+  const errors = selected.loaded.errors
+  for (const message of errors) {
     const li = document.createElement('li')
     li.textContent = message
     errorsEl.append(li)
   }
+  problemsEl.hidden = errors.length === 0
+  problemCountEl.textContent = `問題 ${errors.length}件`
 }
 
 /** 渡されたモデルを一覧の先頭に加えて表示する。 */
@@ -298,14 +386,18 @@ async function decodeText(encoded: string): Promise<string> {
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
 }
 
-for (const input of [azInput, elInput]) {
-  input.addEventListener('change', () => {
-    angles = { az: Number(azInput.value) || 0, el: Number(elInput.value) || 0 }
-    placeCamera()
+document.querySelector('#save')!.addEventListener('click', savePng)
+
+// 向きのボタン（ななめ・正面・横・上）。
+for (const button of document.querySelectorAll<HTMLButtonElement>('.presets button')) {
+  button.addEventListener('click', () => {
+    angles = { az: Number(button.dataset.az), el: Number(button.dataset.el) }
+    frame()
     syncUrl()
+    render()
   })
 }
-document.querySelector('#save')!.addEventListener('click', savePng)
+for (const tab of tabButtons) tab.addEventListener('click', () => setTab(tab.dataset.tab as Item['kind']))
 
 const fileInput = document.querySelector<HTMLInputElement>('#file')!
 document.querySelector('#open')!.addEventListener('click', () => fileInput.click())

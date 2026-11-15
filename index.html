@@ -4,15 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>ニューブロック シミュレーター</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
     <style>
+      /* ブロックの4色（赤・青・黄・緑）と、黒の代わりの紺。 */
       :root {
-        --bg: #f4f5f7;
+        --ink: #1d2a44;
+        --blue: #1f6fe5;
+        --yellow: #ffd426;
+        --red: #f0442e;
+        --green: #2fb457;
+        --stage: #f2f6fd;
         --panel: #ffffff;
-        --line: #dcdfe4;
-        --text: #1f2328;
-        --sub: #6b7280;
-        --accent: #2a5caa;
-        --warn: #b3261e;
+        --sub: #5b6880;
+        --tooth: 14px;
+        --press: 3px;
       }
       * {
         box-sizing: border-box;
@@ -24,213 +31,416 @@
       }
       body {
         display: grid;
-        grid-template-columns: 220px 1fr;
-        background: var(--bg);
-        color: var(--text);
-        font: 14px/1.5 -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+        grid-template-columns: 264px 1fr;
+        grid-template-rows: auto 1fr;
+        grid-template-areas: 'top top' 'side main';
+        height: 100dvh;
+        background: var(--stage);
+        color: var(--ink);
+        font: 500 15px/1.5 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', sans-serif;
       }
-      #list {
-        background: var(--panel);
-        border-right: 1px solid var(--line);
-        overflow-y: auto;
-      }
-      #list h1 {
-        font-size: 13px;
-        margin: 0;
-        padding: 14px 16px 10px;
-        color: var(--sub);
-        font-weight: 600;
-      }
-      #list button {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: 8px;
-        width: 100%;
-        padding: 9px 16px;
-        border: 0;
-        border-left: 3px solid transparent;
-        background: none;
+      button,
+      input {
         font: inherit;
         color: inherit;
+      }
+      :focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 2px;
+      }
+
+      /* 押すとへこむ、おもちゃのボタン。 */
+      .key {
+        padding: 6px 14px;
+        border: 2px solid var(--ink);
+        border-radius: 10px;
+        background: var(--panel);
+        box-shadow: 0 var(--press) 0 var(--ink);
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .key:active {
+        transform: translateY(var(--press));
+        box-shadow: none;
+      }
+      .key.yellow {
+        background: var(--yellow);
+      }
+
+      /* 上の帯。下の縁はブロックの凹凸。 */
+      #top {
+        grid-area: top;
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 16px calc(10px + var(--press));
+        padding-top: calc(10px + env(safe-area-inset-top));
+        background: var(--blue);
+        color: #fff;
+      }
+      #top::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 100%;
+        height: 8px;
+        background: repeating-linear-gradient(90deg, var(--blue) 0 var(--tooth), transparent var(--tooth) calc(var(--tooth) * 2));
+        pointer-events: none;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .brand svg {
+        flex: none;
+        width: 34px;
+        height: 34px;
+      }
+      .brand h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 900;
+        line-height: 1.2;
+        letter-spacing: 0.02em;
+      }
+      #top .key {
+        color: var(--ink);
+      }
+
+      /* 一覧 */
+      #side {
+        grid-area: side;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        background: var(--panel);
+        border-right: 2px solid var(--ink);
+      }
+      .tabs {
+        display: none;
+      }
+      #list {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 22px 14px 16px;
+      }
+      #list h2 {
+        margin: 0 0 8px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--sub);
+      }
+      #list section + section {
+        margin-top: 22px;
+      }
+      .models {
+        display: grid;
+        gap: 8px;
+      }
+      .models button {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        padding: 9px 12px;
+        border: 2px solid var(--ink);
+        border-radius: 12px;
+        background: var(--panel);
+        box-shadow: 0 var(--press) 0 var(--ink);
+        font-weight: 700;
         text-align: left;
         cursor: pointer;
       }
-      #list button:hover {
-        background: var(--bg);
+      .models button.selected {
+        background: var(--yellow);
+        transform: translateY(var(--press));
+        box-shadow: none;
       }
-      #list button.selected {
-        border-left-color: var(--accent);
-        background: var(--bg);
-        font-weight: 600;
-      }
-      #list .meta {
+      /* 作品に使っている色の粒。 */
+      .dots {
+        display: flex;
+        gap: 3px;
         flex: none;
-        font-size: 12px;
-        font-weight: 400;
-        color: var(--sub);
       }
-      #list .meta.error {
-        color: var(--warn);
+      .dots i {
+        width: 10px;
+        height: 10px;
+        border: 1.5px solid var(--ink);
+        border-radius: 3px;
       }
+      .parts {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+        gap: 8px;
+      }
+      .parts button {
+        position: relative;
+        aspect-ratio: 1;
+        padding: 3px;
+        border: 2px solid var(--ink);
+        border-radius: 10px;
+        background: var(--stage);
+        box-shadow: 0 var(--press) 0 var(--ink);
+        font-size: 17px;
+        font-weight: 900;
+        cursor: pointer;
+      }
+      .parts button img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      /* 黄色いパーツが埋もれないよう、選択中は塗らずに太い枠で示す。 */
+      .parts button.selected {
+        transform: translateY(var(--press));
+        box-shadow: none;
+        outline: 3px solid var(--blue);
+        outline-offset: 2px;
+      }
+      /* 読み込みや検証に問題のある項目の印。 */
+      .flag {
+        flex: none;
+        width: 12px;
+        height: 12px;
+        border: 2px solid var(--ink);
+        border-radius: 50%;
+        background: var(--red);
+      }
+      .parts .flag {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+      }
+
+      /* 3D の表示 */
       #main {
+        grid-area: main;
         position: relative;
         min-width: 0;
+        min-height: 0;
       }
       #view {
         display: block;
         width: 100%;
         height: 100%;
+        touch-action: none;
       }
-      #info {
+      /* 3D の上に重ねる札。左に名前と色、右に問題。狭ければ折り返す。 */
+      #overlay {
         position: absolute;
-        top: 16px;
+        top: 22px;
+        left: 16px;
         right: 16px;
-        max-width: 300px;
-        padding: 10px 12px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        border-radius: 8px;
-      }
-      #toolbar {
         display: flex;
-        align-items: center;
-        gap: 8px;
         flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        pointer-events: none;
       }
-      #toolbar label {
+      #overlay > * {
+        pointer-events: auto;
+      }
+      #label {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 4px;
-        color: var(--sub);
-        font-size: 12px;
-      }
-      #toolbar input[type='number'] {
-        width: 56px;
-        padding: 4px 6px;
-        border: 1px solid var(--line);
-        border-radius: 6px;
-        font: inherit;
-        color: var(--text);
-      }
-      #toolbar button {
-        padding: 5px 10px;
-        border: 1px solid var(--line);
-        border-radius: 6px;
+        gap: 8px 14px;
+        max-width: 100%;
+        padding: 8px 14px;
+        border: 2px solid var(--ink);
+        border-radius: 14px;
         background: var(--panel);
-        font: inherit;
-        color: var(--text);
-        cursor: pointer;
       }
-      #toolbar button:hover {
-        background: var(--bg);
+      #name {
+        font-size: 17px;
+        font-weight: 900;
       }
       #swatches {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
-        margin-top: 10px;
+        gap: 8px;
+        padding: 3px 0;
       }
       #swatches:empty {
         display: none;
       }
       #swatches button {
-        width: 24px;
-        height: 24px;
+        width: 26px;
+        height: 26px;
         padding: 0;
-        border: 1px solid var(--line);
+        border: 2px solid var(--ink);
         border-radius: 50%;
         cursor: pointer;
       }
       #swatches button.selected {
-        outline: 2px solid var(--accent);
+        outline: 3px solid var(--ink);
         outline-offset: 2px;
       }
-      #errors {
-        margin: 10px 0 0;
-        padding-left: 18px;
-        color: var(--warn);
+      #toolbar {
+        position: absolute;
+        right: 16px;
+        bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 8px 10px calc(8px + var(--press));
+        border: 2px solid var(--ink);
+        border-radius: 14px;
+        background: var(--panel);
       }
-      #errors:empty {
+      .presets {
+        display: flex;
+        gap: 6px;
+      }
+      #problems {
+        margin-left: auto;
+        max-width: min(360px, 100%);
+        border: 2px solid var(--ink);
+        border-radius: 14px;
+        background: var(--panel);
+      }
+      #problems[hidden] {
         display: none;
+      }
+      #problems summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        font-weight: 700;
+        cursor: pointer;
+        list-style: none;
+      }
+      #problems summary::-webkit-details-marker {
+        display: none;
+      }
+      #errors {
+        max-height: 40vh;
+        margin: 0;
+        padding: 0 14px 12px 30px;
+        overflow-y: auto;
+        font-size: 14px;
+      }
+      #errors li + li {
+        margin-top: 6px;
       }
       #report {
         display: none;
       }
 
-      /* スマホなど幅の狭い画面: 一覧を上の横スクロールの帯に、操作パネルを下に置く。 */
-      @media (max-width: 700px) {
+      /* 幅の狭い画面: 3D を上に、一覧を下の引き出しに。作品とパーツはタブで切り替える。 */
+      @media (max-width: 720px) {
         body {
           grid-template-columns: 1fr;
-          grid-template-rows: auto 1fr;
-          height: 100dvh;
+          grid-template-rows: auto 1fr auto;
+          grid-template-areas: 'top' 'main' 'side';
+        }
+        .brand h1 {
+          font-size: 15px;
+        }
+        .brand svg {
+          width: 28px;
+          height: 28px;
+        }
+        #side {
+          border-right: 0;
+          border-top: 2px solid var(--ink);
+          padding-bottom: env(safe-area-inset-bottom);
+        }
+        .tabs {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          border-bottom: 2px solid var(--ink);
+        }
+        .tabs button {
+          padding: 9px 0;
+          border: 0;
+          background: var(--stage);
+          font-weight: 700;
+          color: var(--sub);
+          cursor: pointer;
+        }
+        .tabs button + button {
+          border-left: 2px solid var(--ink);
+        }
+        .tabs button[aria-selected='true'] {
+          background: var(--yellow);
+          color: var(--ink);
         }
         #list {
-          display: flex;
-          align-items: stretch;
-          border-right: 0;
-          border-bottom: 1px solid var(--line);
-          overflow-x: auto;
-          overflow-y: hidden;
-          -webkit-overflow-scrolling: touch;
-        }
-        #list h1 {
           flex: none;
-          align-self: center;
-          padding: 0 4px 0 14px;
-          font-size: 12px;
+          height: 132px;
+          padding: 12px 12px 14px;
         }
-        #list button {
-          flex: none;
-          width: auto;
-          padding: 12px 10px;
-          border-left: 0;
-          border-bottom: 3px solid transparent;
-          white-space: nowrap;
-        }
-        #list button.selected {
-          border-bottom-color: var(--accent);
-        }
-        #list .meta:not(.error) {
+        #list h2 {
           display: none;
         }
-        #main {
-          min-height: 0;
+        #list section + section {
+          margin-top: 0;
         }
-        #info {
-          top: auto;
-          left: 8px;
-          right: 8px;
-          bottom: calc(8px + env(safe-area-inset-bottom));
-          max-width: none;
+        body[data-tab='model'] #list section[data-kind='part'],
+        body[data-tab='part'] #list section[data-kind='model'] {
+          display: none;
+        }
+        .models {
+          grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
         }
         #toolbar {
-          justify-content: space-between;
+          right: 10px;
+          bottom: 10px;
+          gap: 8px;
+          padding: 6px 8px calc(6px + var(--press));
         }
-        /* 16px 未満だと iOS が入力時に画面を拡大する。 */
-        #toolbar input[type='number'],
-        #toolbar button {
-          font-size: 16px;
+        #toolbar .key {
+          padding: 5px 10px;
         }
-        #errors {
-          max-height: 30vh;
-          overflow-y: auto;
+        #overlay {
+          top: 18px;
+          left: 10px;
+          right: 10px;
+        }
+      }
+      @media (max-width: 400px) {
+        .presets {
+          gap: 4px;
+        }
+        #toolbar .key {
+          padding: 5px 7px;
+          font-size: 14px;
         }
       }
 
       /* view=image: 3D だけを画面いっぱいに出す（スクリーンショット用）。 */
       body[data-view='image'] {
-        grid-template-columns: 1fr;
+        display: block;
       }
-      body[data-view='image'] #list,
-      body[data-view='image'] #info {
+      body[data-view='image'] #top,
+      body[data-view='image'] #side,
+      body[data-view='image'] #overlay,
+      body[data-view='image'] #toolbar {
         display: none;
+      }
+      body[data-view='image'] #main {
+        height: 100%;
       }
       /* view=report: 検証結果のテキストだけを出す。 */
       body[data-view='report'] {
         display: block;
+        background: #fff;
       }
-      body[data-view='report'] #list,
+      body[data-view='report'] #top,
+      body[data-view='report'] #side,
       body[data-view='report'] #main {
         display: none;
       }
@@ -244,20 +454,45 @@
     </style>
   </head>
   <body>
-    <nav id="list"></nav>
+    <header id="top">
+      <div class="brand">
+        <!-- 1番のブロックの形 -->
+        <svg viewBox="0 0 5 5" aria-hidden="true" fill="#ffd426">
+          <path d="M1 0h1v1h1V0h1v1h1v1H4v1h1v1H4v1H3V4H2v1H1V4H0V3h1V2H0V1h1zM2 2v1h1V2z" fill-rule="evenodd" />
+        </svg>
+        <h1>ニューブロック シミュレーター</h1>
+      </div>
+      <button id="open" class="key yellow" type="button">ファイルを開く</button>
+      <input id="file" type="file" accept=".yaml,.yml,.json" hidden />
+    </header>
+    <nav id="side">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="model">作品</button>
+        <button type="button" role="tab" data-tab="part">パーツ</button>
+      </div>
+      <div id="list"></div>
+    </nav>
     <main id="main">
       <canvas id="view"></canvas>
-      <aside id="info">
-        <div id="toolbar">
-          <label>左右 <input id="az" type="number" step="15" /></label>
-          <label>上下 <input id="el" type="number" step="15" min="-89" max="89" /></label>
-          <button id="save" type="button">画像を保存</button>
-          <button id="open" type="button">モデルを開く</button>
-          <input id="file" type="file" accept=".yaml,.yml,.json" hidden />
+      <div id="overlay">
+        <div id="label">
+          <span id="name"></span>
+          <div id="swatches"></div>
         </div>
-        <div id="swatches"></div>
-        <ul id="errors"></ul>
-      </aside>
+        <details id="problems" hidden>
+          <summary><span class="flag"></span><span id="problem-count"></span></summary>
+          <ul id="errors"></ul>
+        </details>
+      </div>
+      <div id="toolbar">
+        <div class="presets">
+          <button class="key" type="button" data-az="30" data-el="20">ななめ</button>
+          <button class="key" type="button" data-az="0" data-el="0">正面</button>
+          <button class="key" type="button" data-az="90" data-el="0">横</button>
+          <button class="key" type="button" data-az="0" data-el="89">上</button>
+        </div>
+        <button id="save" class="key yellow" type="button">画像を保存</button>
+      </div>
     </main>
     <pre id="report"></pre>
     <script type="module" src="/src/main.ts"></script>
