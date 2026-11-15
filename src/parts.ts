@@ -43,7 +43,10 @@ interface PartBase {
   number: string
   size: [number, number, number]
   colors: string[]
-  /** 外部の AI 向けの、何の部品で何と組み合わせるかの短い説明。llms.txt に出す。 */
+  /**
+   * 外部の AI 向けの短い説明。llms.txt に出す。形と、確かめた事実（差すと回る、など）だけを書く。
+   * 「〇〇に使う」「同じ平面でつなぐ」のような使い方を限定する書き方はしない（ほかの使い方を考えなくなる）。
+   */
   note?: string
   source?: {
     url?: string
