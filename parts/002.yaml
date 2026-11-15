@@ -38,7 +38,7 @@ connectors:
   - { type: tab, pos: [0.5, 3.25], dir: [1, 0] }
   - { type: hole, pos: [-1.86, 2.66], rot_deg: 35 }
 
-colors: [r, b, y, g, w, lb, cb]
+colors: [r, b, y, g, w, lb, cb, pp]
 
 source:
   url: https://item.rakuten.co.jp/gakkensf/zp84048/

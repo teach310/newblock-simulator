@@ -61,11 +61,13 @@ export interface PlacedPart {
 export interface LoadedModel {
   file: string
   name?: string
+  /** models/hidden/ に置いたモデル。検証はするが、画面の一覧には出さない（item で指定すれば開ける）。 */
+  hidden?: boolean
   placed: PlacedPart[]
   errors: string[]
 }
 
-const files = import.meta.glob('../models/*.yaml', {
+const files = import.meta.glob(['../models/*.yaml', '../models/hidden/*.yaml'], {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -86,7 +88,7 @@ export function parseModel(file: string, text: string): LoadedModel {
 
 export const models: LoadedModel[] = Object.entries(files)
   .sort(([a], [b]) => a.localeCompare(b))
-  .map(([path, text]) => parseModel(path.split('/').pop()!, text))
+  .map(([path, text]) => ({ ...parseModel(path.split('/').pop()!, text), hidden: path.includes('/hidden/') }))
 
 interface Entry {
   spec: ModelPart

@@ -1,0 +1,113 @@
+# うさぎ（公式の作例 https://newblock.jp/build/p4873/ ）
+# 前が +x。セット「ミルきら うさぎ」の24個すべてを使う。
+name: うさぎ
+parts:
+  - { id: br_n, part: "001", color: pk, rotate: [0, 0, 90] }  # 胴の横・後ろ（手前側）。90°回して使う
+  - { id: bf_n, part: "001", color: w }    # 胴の横・前（手前側）
+  - { id: top_r, part: "001", color: pk }  # 胴の上（後ろ半分）
+  - { id: br_f, part: "001", color: pk }   # 胴の横・後ろ（奥側）
+  - { id: bf_f, part: "001", color: w }    # 胴の横・前（奥側）
+  - { id: back, part: "001", color: pk }   # お尻
+  - { id: chest, part: "001", color: w }   # 胸
+  - { id: top_f, part: "001", color: pk }  # 胴の上（前半分）
+  - { id: hrear, part: "001", color: pk }  # 頭の後ろ（胴に差す。頭の横より1マス低い）
+  - { id: hs_n, part: "001", color: pk }   # 頭の横（手前側）
+  - { id: hs_f, part: "001", color: pk }   # 頭の横（奥側）
+  - { id: htop, part: "001", color: pk }   # 頭の上
+  - { id: face, part: "001", color: pk }   # 顔
+  - { id: ear_n, part: "001", color: pp }  # 耳の根元（手前側）
+  - { id: ear_f, part: "001", color: pp }  # 耳の根元（奥側）
+  - { id: eaxle, part: "015", color: w }   # 目の軸
+  - { id: eye_n, part: "010", color: y }
+  - { id: eye_f, part: "010", color: y }
+  - { id: taxle, part: "015", color: w }   # しっぽの軸
+  - { id: tail, part: "010", color: y }
+  - { id: foot_n, part: "010", color: y }
+  - { id: foot_f, part: "010", color: y }
+  - { id: c_n, part: "002", color: pp }  # 耳（手前側）
+  - { id: c_f, part: "002", color: pp }  # 耳（奥側）
+joints:
+  # 横の壁: 白の後ろ向きの凸を、ピンクの前の凹へ（同じ平面）
+  - socket: { part: br_n, at: [2.5, 0.5] }
+    plug: { part: bf_n, at: [0.5, 2.5] }
+  - socket: { part: br_f, at: [2.5, 0.5] }
+    plug: { part: bf_f, at: [0.5, 2.5] }
+  # 上の板: 寝かせ、横の凹で左右のピンクの上の凸を受ける
+  - socket: { part: top_r, at: [2.5, 0.5] }
+    plug: { part: br_n, at: [4.5, 2.5] }
+  - socket: { part: top_r, at: [2.5, 4.5] }
+    plug: { part: br_f, at: [4.5, 2.5] }
+  # お尻: 横の凸を、左右のピンクの後ろの凹へ
+  - socket: { part: br_n, at: [2.5, 4.5] }
+    plug: { part: back, at: [4.5, 2.5] }
+  - socket: { part: br_f, at: [2.5, 4.5] }
+    plug: { part: back, at: [0.5, 2.5] }
+  # 胸: 90°回した向き。横の凹で、左右の白の前向きの凸を受ける
+  - socket: { part: chest, at: [2.5, 4.5] }
+    plug: { part: bf_n, at: [4.5, 2.5] }
+  - socket: { part: chest, at: [2.5, 0.5] }
+    plug: { part: bf_f, at: [4.5, 2.5] }
+  # 胴の上（前半分）: 寝かせ、横の凸を左右の白の上の凹へ差す
+  - socket: { part: bf_n, at: [2.5, 4.5] }
+    plug: { part: top_f, at: [0.5, 2.5] }
+  - socket: { part: bf_f, at: [2.5, 4.5] }
+    plug: { part: top_f, at: [4.5, 2.5] }
+  # 頭の後ろ: 90°回した向きで立て、下の凸を胴の上（前半分）の中央の穴に差す
+  - socket: { part: top_f, at: [2.5, 2.5] }
+    plug: { part: hrear, at: [0.5, 2.5] }
+    roll: 90
+  # 頭の横: 90°回した向き。後ろの凹で、頭の後ろの板の横の上の凸を受ける
+  - socket: { part: hs_n, at: [2.5, 4.5] }
+    plug: { part: hrear, at: [3.5, 0.5] }
+  - socket: { part: hs_f, at: [2.5, 4.5] }
+    plug: { part: hrear, at: [3.5, 4.5] }
+  # 頭の上: 寝かせ、横の凹で左右の板の上の凸を受ける
+  - socket: { part: htop, at: [2.5, 0.5] }
+    plug: { part: hs_n, at: [0.5, 2.5] }
+  - socket: { part: htop, at: [2.5, 4.5] }
+    plug: { part: hs_f, at: [0.5, 2.5] }
+  # 顔: 横の凸を左右の板の前の凹へ。上の凹で頭の上の板の前の凸を受ける
+  - socket: { part: hs_n, at: [2.5, 0.5] }
+    plug: { part: face, at: [4.5, 2.5] }
+  - socket: { part: hs_f, at: [2.5, 0.5] }
+    plug: { part: face, at: [0.5, 2.5] }
+  - socket: { part: face, at: [2.5, 4.5] }
+    plug: { part: htop, at: [4.5, 2.5] }
+  # 耳の根元: 90°回した向きで立て、前の凹で、頭の上の板の後ろの縁（角の切り欠きの奥）をはさむ
+  - socket: { part: ear_n, at: [2.5, 0.5] }
+    plug: { part: htop, at: [1.5, 1.5], dir: left }
+    roll: 90
+  - socket: { part: ear_f, at: [2.5, 0.5] }
+    plug: { part: htop, at: [1.5, 3.5], dir: left }
+    roll: 90
+  # 目: 15番を頭の横の板の中央の穴に通し、両端の丸い軸に丸を差す
+  - socket: { part: hs_n, at: [2.5, 2.5] }
+    plug: { part: eaxle, at: [1.5, 0.5] }
+    slide: 1
+  - socket: { part: eye_n, at: [0, 0] }
+    plug: { part: eaxle, at: [1.5, 0.5] }
+  - socket: { part: eye_f, at: [0, 0] }
+    plug: { part: eaxle, at: [7.5, 0.5] }
+  # しっぽ: 15番をお尻の中央の穴に内側から通し、外に出た丸い軸に丸を差す
+  - socket: { part: back, at: [2.5, 2.5] }
+    plug: { part: taxle, at: [1.5, 0.5] }
+    slide: 1
+    via: back
+  - socket: { part: tail, at: [0, 0] }
+    plug: { part: taxle, at: [1.5, 0.5] }
+  # 足: 白の下の前寄りの凸を、寝かせた丸の穴に差す
+  - socket: { part: foot_n, at: [0, 0] }
+    plug: { part: bf_n, at: [3.5, 0.5] }
+  - socket: { part: foot_f, at: [0, 0] }
+    plug: { part: bf_f, at: [3.5, 0.5] }
+  # 耳: 2番の端の凹を、耳の根元の上の凸に差し、少し浅く差して外へ傾ける
+  - socket: { part: c_n, at: [-3.25, 0.5] }
+    plug: { part: ear_n, at: [0.5, 2.5] }
+    roll: 0
+    tilt: 30
+    slide: -0.3
+  - socket: { part: c_f, at: [-3.25, 0.5] }
+    plug: { part: ear_f, at: [0.5, 2.5] }
+    roll: 0
+    tilt: -30
+    slide: -0.3

@@ -52,6 +52,8 @@ const items: Item[] = [
   ...models.map((loaded): Item => ({ kind: 'model', loaded })),
   ...parts.map((loaded): Item => ({ kind: 'part', loaded })),
 ]
+// models/hidden/ のモデルは一覧に出さない。item で指定されたときだけ開く。
+const isHidden = (item: Item) => item.kind === 'model' && item.loaded.hidden === true
 const itemKey = (item: Item) => `${item.kind}/${item.loaded.file.replace('.yaml', '')}`
 
 const DEFAULT_ANGLES = { part: { az: 11, el: 8 }, model: { az: 30, el: 20 } }
@@ -197,7 +199,7 @@ function renderList() {
     const heading = document.createElement('h1')
     heading.textContent = title
     listEl.append(heading)
-    for (const item of items.filter((i) => i.kind === kind)) {
+    for (const item of items.filter((i) => i.kind === kind && !isHidden(i))) {
       const button = document.createElement('button')
       button.className = item === selected ? 'selected' : ''
       const name = document.createElement('span')
@@ -339,7 +341,7 @@ async function start() {
     }
     await openModel(text, 'model', initialAngles)
   } else {
-    const initial = items.find((i) => itemKey(i) === params.get('item')) ?? items[0]
+    const initial = items.find((i) => itemKey(i) === params.get('item')) ?? items.find((i) => !isHidden(i))
     if (initial) show(initial, { angles: initialAngles })
   }
 
