@@ -156,13 +156,18 @@ export function findOverlaps(placed: Placed[]): Overlap[] {
   return overlaps
 }
 
+/** パーツ1個が占める範囲（単位）。最初のパーツの座標軸に沿った箱。 */
+export function partBounds({ part, matrix }: Placed): THREE.Box3 {
+  const box = new THREE.Box3()
+  const point = new THREE.Vector3()
+  for (const p of solidOf(part).corners) box.expandByPoint(point.copy(p).applyMatrix4(matrix))
+  return box
+}
+
 /** 全体の外寸（単位）。座標軸に沿った箱の大きさ。 */
 export function boundingSize(placed: Placed[]): THREE.Vector3 {
   const box = new THREE.Box3()
-  const point = new THREE.Vector3()
-  for (const { part, matrix } of placed) {
-    for (const p of solidOf(part).corners) box.expandByPoint(point.copy(p).applyMatrix4(matrix))
-  }
+  for (const p of placed) box.union(partBounds(p))
   return box.isEmpty() ? new THREE.Vector3() : box.getSize(new THREE.Vector3())
 }
 

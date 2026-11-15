@@ -108,7 +108,11 @@ function solve(model: Model): { placed: PlacedPart[]; errors: string[] } {
   const first = entries.values().next().value
   if (first) first.matrix = new THREE.Matrix4()
 
-  let pending = (model.joints ?? []).map((joint, i) => ({ joint, label: `joints[${i + 1}]` }))
+  // エラーの見出し。YAML の配列番号と取り違えないよう「何番目」と書き、どの接続かわかるよう id を添える。
+  let pending = (model.joints ?? []).map((joint, i) => ({
+    joint,
+    label: `${i + 1}番目の接続（${joint.plug?.part} → ${joint.socket?.part}）`,
+  }))
   for (let progressed = true; progressed && pending.length > 0; ) {
     progressed = false
     const rest: typeof pending = []
