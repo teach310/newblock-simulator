@@ -1,0 +1,156 @@
+# ペダル（感圧センサとスポンジを板ではさむ足踏みペダルの骨組み）
+# かかとが +x、つま先が -x、上が +y。全長 33 × 幅 13 × 高さ 5 単位。
+# 床は「横向きの18番（足）」と「縦向きの18番（背骨）」を交互につなぎ、幅 13 の足を3か所に出す。
+# 踏み板は15番の車軸でかかと側を支え、つま先側をスポンジに載せる（床との間は 2 単位 = 28mm）。
+# つま先の先は配線をしまう箱で、ふたのすき間から Grove ケーブルを出す。
+name: ペダル
+
+parts:
+  - { id: sr, part: "005", color: lg }     # かかとの支え・右（車軸の受け）
+  - { id: t1, part: "018", color: dg }     # 床: かかとの足（横向き）
+  - { id: sl, part: "005", color: lg }     # かかとの支え・左
+  - { id: axle, part: "015", color: w }    # ちょうつがいの車軸
+  - { id: tread, part: "018", color: dg }  # 踏み板（上の板）
+  - { id: s1, part: "018", color: dg }     # 床: 背骨（スポンジとセンサーを置く）
+  - { id: t2, part: "018", color: dg }     # 床: 箱の手前の足（横向き）
+  - { id: wa_r, part: "005", color: w }    # 箱の壁・手前・右
+  - { id: wa_l, part: "005", color: w }    # 箱の壁・手前・左
+  - { id: link, part: "006", color: w }    # 床: t2 と t3 のつなぎ
+  - { id: t3, part: "018", color: dg }     # 床: つま先の足（横向き）
+  - { id: wb_r, part: "005", color: w }    # 箱の壁・奥・右
+  - { id: wb_l, part: "005", color: w }    # 箱の壁・奥・左
+  - { id: hw, part: "008", color: r }      # 箱のかかと側の壁（足止め。中央の長穴にセンサーの端子を通す）
+  - { id: tw, part: "009", color: r }      # 箱のつま先側の壁
+  - { id: lid1, part: "009", color: b }    # ふた（かかと側から順に4枚。間のすき間がケーブルの穴）
+  - { id: lid2, part: "009", color: b }
+  - { id: lid3, part: "009", color: b }
+  - { id: lid4, part: "009", color: b }
+
+joints:
+  # かかとの支え: 5番を立て、下の凸2本を t1 の前後の縁の凹へ上から差す（凹が逆向きに開くので抜けない）
+  - socket: { part: t1, at: [3.5, 0.5] }
+    plug: { part: sr, at: [2.5, 0.5] }
+    via: front
+    roll: 90
+  - socket: { part: t1, at: [3.5, 4.5] }
+    plug: { part: sr, at: [6.5, 0.5] }
+    via: front
+    roll: 270
+  - socket: { part: t1, at: [9.5, 0.5] }
+    plug: { part: sl, at: [2.5, 0.5] }
+    via: front
+    roll: 90
+  - socket: { part: t1, at: [9.5, 4.5] }
+    plug: { part: sl, at: [6.5, 0.5] }
+    via: front
+    roll: 270
+
+  # ちょうつがい: 15番の両側の丸い軸を、支えのつま先寄りの穴へ内側から。凸は上向き
+  - socket: { part: sr, at: [2.5, 2.5] }
+    plug: { part: axle, at: [1.5, 0.5] }
+    via: front
+    roll: 180
+  - socket: { part: sl, at: [2.5, 2.5] }
+    plug: { part: axle, at: [7.5, 0.5] }
+    via: back
+    roll: 180
+  # 踏み板: 18番を寝かせて車軸の角材に載せ、上向きの凸を端から2つ目の穴へ下から差す
+  - socket: { part: tread, at: [2.5, 2.5] }
+    plug: { part: axle, at: [4.5, 1.5] }
+    via: back
+
+  # 床: t1 のつま先側の中央の凸を背骨の端の凹へ、背骨の反対の凹に t2 の中央の凸（すべて同じ平面）
+  - socket: { part: s1, at: [12.5, 2.5] }
+    plug: { part: t1, at: [6.5, 0.5] }
+  - socket: { part: s1, at: [0.5, 2.5] }
+    plug: { part: t2, at: [6.5, 4.5] }
+  # t2 と t3 のあいだは6番でつなぐ
+  - socket: { part: link, at: [4.5, 2.5] }
+    plug: { part: t2, at: [6.5, 0.5] }
+  - socket: { part: link, at: [0.5, 2.5] }
+    plug: { part: t3, at: [6.5, 4.5] }
+
+  # 箱の壁: かかとの支えと同じ差し方で、t2 と t3 に5番を2枚ずつ立てる
+  - socket: { part: t2, at: [3.5, 0.5] }
+    plug: { part: wa_r, at: [2.5, 0.5] }
+    via: front
+    roll: 90
+  - socket: { part: t2, at: [3.5, 4.5] }
+    plug: { part: wa_r, at: [6.5, 0.5] }
+    via: front
+    roll: 270
+  - socket: { part: t2, at: [9.5, 0.5] }
+    plug: { part: wa_l, at: [2.5, 0.5] }
+    via: front
+    roll: 90
+  - socket: { part: t2, at: [9.5, 4.5] }
+    plug: { part: wa_l, at: [6.5, 0.5] }
+    via: front
+    roll: 270
+  - socket: { part: t3, at: [3.5, 0.5] }
+    plug: { part: wb_r, at: [2.5, 0.5] }
+    via: front
+    roll: 90
+  - socket: { part: t3, at: [3.5, 4.5] }
+    plug: { part: wb_r, at: [6.5, 0.5] }
+    via: front
+    roll: 270
+  - socket: { part: t3, at: [9.5, 0.5] }
+    plug: { part: wb_l, at: [2.5, 0.5] }
+    via: front
+    roll: 90
+  - socket: { part: t3, at: [9.5, 4.5] }
+    plug: { part: wb_l, at: [6.5, 0.5] }
+    via: front
+    roll: 270
+  # 手前の壁の先の凸を、奥の壁の端の凹へ（壁が1枚につながる）
+  - socket: { part: wb_r, at: [8.5, 2.5] }
+    plug: { part: wa_r, at: [0.5, 2.5] }
+  - socket: { part: wb_l, at: [8.5, 2.5] }
+    plug: { part: wa_l, at: [0.5, 2.5] }
+
+  # かかと側の壁: 8番を立て、両端の凸を手前の壁のかかと寄りの穴へ内側から
+  - socket: { part: wa_r, at: [6.5, 2.5] }
+    plug: { part: hw, at: [0.5, 1.5] }
+    via: front
+  - socket: { part: wa_l, at: [6.5, 2.5] }
+    plug: { part: hw, at: [6.5, 1.5] }
+    via: back
+  # つま先側の壁: 9番を立て、両端の凹で奥の壁の先の凸を受ける
+  - socket: { part: tw, at: [0.5, 1.5] }
+    plug: { part: wb_r, at: [0.5, 2.5] }
+    via: front
+    roll: 180
+  - socket: { part: tw, at: [6.5, 1.5] }
+    plug: { part: wb_l, at: [0.5, 2.5] }
+    via: front
+
+  # ふた: 9番を寝かせ、両端の凹で左右の壁の上の凸を受ける
+  - socket: { part: lid1, at: [0.5, 1.5] }
+    plug: { part: wa_r, at: [6.5, 4.5] }
+    via: back
+    roll: 180
+  - socket: { part: lid1, at: [6.5, 1.5] }
+    plug: { part: wa_l, at: [6.5, 4.5] }
+    via: back
+  - socket: { part: lid2, at: [0.5, 1.5] }
+    plug: { part: wa_r, at: [2.5, 4.5] }
+    via: back
+    roll: 180
+  - socket: { part: lid2, at: [6.5, 1.5] }
+    plug: { part: wa_l, at: [2.5, 4.5] }
+    via: back
+  - socket: { part: lid3, at: [0.5, 1.5] }
+    plug: { part: wb_r, at: [6.5, 4.5] }
+    via: back
+    roll: 180
+  - socket: { part: lid3, at: [6.5, 1.5] }
+    plug: { part: wb_l, at: [6.5, 4.5] }
+    via: back
+  - socket: { part: lid4, at: [0.5, 1.5] }
+    plug: { part: wb_r, at: [2.5, 4.5] }
+    via: back
+    roll: 180
+  - socket: { part: lid4, at: [6.5, 1.5] }
+    plug: { part: wb_l, at: [2.5, 4.5] }
+    via: back
