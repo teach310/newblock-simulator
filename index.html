@@ -288,6 +288,10 @@
         border-radius: 50%;
         background: var(--red);
       }
+      /* 注意だけのときの印。 */
+      #problems.only-notes .flag {
+        background: var(--yellow);
+      }
       .parts .flag {
         position: absolute;
         top: -5px;
@@ -454,6 +458,9 @@
       }
       #errors li + li {
         margin-top: 6px;
+      }
+      #errors li.note {
+        color: var(--sub);
       }
       #report {
         display: none;

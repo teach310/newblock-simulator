@@ -68,6 +68,8 @@ export interface LoadedModel {
   errors: string[]
   /** マスの作品（cubes）のマスの数。接続で組む作品にはない。 */
   cubes?: number
+  /** 注意。表示はできるが実物では組めない所など。問題（errors）とは別に出し、検証は通す。 */
+  notes?: string[]
 }
 
 const files = import.meta.glob(['../models/*.yaml', '../models/hidden/*.yaml'], {

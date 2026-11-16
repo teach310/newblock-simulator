@@ -439,14 +439,20 @@ function renderInfo() {
       swatchesEl.append(button)
     }
   }
+  // 問題（赤）と注意（黄）を同じ欄に出す。注意だけなら黄色の印で「注意 N件」。
   const errors = selected.loaded.errors
-  for (const message of errors) {
+  const notes = selected.kind === 'model' ? (selected.loaded.notes ?? []) : []
+  for (const [message, note] of [...errors.map((m) => [m, false] as const), ...notes.map((m) => [m, true] as const)]) {
     const li = document.createElement('li')
     li.textContent = message
+    li.classList.toggle('note', note)
     errorsEl.append(li)
   }
-  problemsEl.hidden = errors.length === 0
-  problemCountEl.textContent = `問題 ${errors.length}件`
+  problemsEl.hidden = errors.length + notes.length === 0
+  problemsEl.classList.toggle('only-notes', errors.length === 0)
+  problemCountEl.textContent = [errors.length > 0 && `問題 ${errors.length}件`, notes.length > 0 && `注意 ${notes.length}件`]
+    .filter(Boolean)
+    .join('・')
 }
 
 /** 渡されたモデルを一覧の先頭に加えて表示する。 */

@@ -30,6 +30,7 @@ export function modelReport(model: LoadedModel): string[] {
     lines.push(`  ${p.id}（${Number(p.part.number)}番）: ${range}`)
   }
 
+  for (const note of model.notes ?? []) lines.push(`注意: ${note}`)
   if (model.errors.length === 0) lines.push('問題なし')
   else lines.push(...model.errors.map((error) => `✗ ${error}`))
   return lines

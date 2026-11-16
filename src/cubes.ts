@@ -96,13 +96,17 @@ export function cubesModel(file: string, spec: CubesSpec): LoadedModel {
     }
   }
 
-  errors.push(...cubeProblems(cells, filled))
-  return { file, name: spec.name, placed, errors, cubes: cells.size }
+  // 組めない並びは注意にとどめる。実物で組めなくても、表示して遊ぶ分には困らない。
+  return { file, name: spec.name, placed, errors, notes: cubeNotes(cells, filled), cubes: cells.size }
 }
 
-/** 組めないマスの並び。位置は図のとおり「何段目の何行目・何列目」で書く。 */
-function cubeProblems(cells: Map<string, { at: Vec3 }>, filled: (x: number, y: number, z: number) => boolean): string[] {
-  const where = ([x, y, z]: Vec3) => `${y + 1}段目の${z + 1}行目・${x + 1}列目`
+/**
+ * 実物では組めないマスの並び。位置は図のとおり「何段目の何行目・何列目」で書く。
+ * 奥行1マスの作品（ドット絵）は、絵として「下から何行目・左から何列目」で書く。
+ */
+function cubeNotes(cells: Map<string, { at: Vec3 }>, filled: (x: number, y: number, z: number) => boolean): string[] {
+  const flat = [...cells.values()].every(({ at }) => at[2] === 0)
+  const where = ([x, y, z]: Vec3) => (flat ? `下から${y + 1}行目・左から${x + 1}列目` : `${y + 1}段目の${z + 1}行目・${x + 1}列目`)
   const problems: string[] = []
   // 辺だけで接するマス。大きなドット絵では何百か所にもなるので、数と最初の1か所だけ出す。
   const touching: Vec3[] = []
@@ -122,7 +126,7 @@ function cubeProblems(cells: Map<string, { at: Vec3 }>, filled: (x: number, y: n
   }
   if (touching.length > 0) {
     problems.push(
-      `辺だけで隣と接しているマスが ${touching.length} か所ある（${where(touching[0])}など）。面が重なるので実物では組めない`,
+      `${flat ? '角' : '辺'}だけで隣と接している${flat ? 'ドット' : 'マス'}が ${touching.length} か所ある（${where(touching[0])}など）。板が重なるので実物では組めない`,
     )
   }
   // 面で接するマスのかたまりを数える。
@@ -145,7 +149,7 @@ function cubeProblems(cells: Map<string, { at: Vec3 }>, filled: (x: number, y: n
       }
     }
   }
-  if (pieces > 1) problems.push(`マスが ${pieces} つのかたまりに分かれていて、つながっていない`)
+  if (pieces > 1) problems.push(`${pieces} つのかたまりに分かれていて、つながっていない（浮いている部分がある）`)
   return problems
 }
 
