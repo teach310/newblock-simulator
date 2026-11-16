@@ -137,10 +137,48 @@
       #top .key {
         color: var(--ink);
       }
-      .actions {
-        display: flex;
+      /* 読み込むボタンと、押すと出る選択肢（設計データ・ドット絵）。 */
+      .load {
+        position: relative;
+        /* 帯の下の凹凸（#top::after）より手前に出す。 */
+        z-index: 1;
         flex: none;
-        gap: 8px;
+      }
+      #load-menu {
+        position: absolute;
+        top: calc(100% + 10px);
+        right: 0;
+        display: grid;
+        gap: 6px;
+        width: max-content;
+        padding: 8px;
+        border: 2px solid var(--ink);
+        border-radius: 14px;
+        background: var(--panel);
+        box-shadow: 0 var(--press) 0 var(--ink);
+        color: var(--ink);
+      }
+      #load-menu[hidden] {
+        display: none;
+      }
+      #load-menu button {
+        display: grid;
+        padding: 8px 14px;
+        border: 0;
+        border-radius: 10px;
+        background: none;
+        text-align: left;
+        cursor: pointer;
+      }
+      #load-menu button:hover {
+        background: var(--stage);
+      }
+      #load-menu b {
+        font-weight: 700;
+      }
+      #load-menu small {
+        font-size: 12px;
+        color: var(--sub);
       }
 
       /* 一覧 */
@@ -493,11 +531,8 @@
           right: 10px;
         }
       }
-      /* さらに狭い画面: ボタンの文言を縮め、題名は2行にする。 */
+      /* さらに狭い画面: 題名は2行にする。 */
       @media (max-width: 560px) {
-        .wide {
-          display: none;
-        }
         .brand h1 {
           font-size: 13px;
           word-break: keep-all;
@@ -557,11 +592,16 @@
         </svg>
         <h1>ニューブロック シミュレーター</h1>
       </div>
-      <div class="actions">
-        <button id="pixel" class="key" type="button">ドット絵<span class="wide">から作る</span></button>
-        <button id="open" class="key yellow" type="button"><span class="wide">ファイルを</span>開く</button>
+      <div class="load">
+        <button id="load" class="key yellow" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="load-menu">
+          読み込む
+        </button>
+        <div id="load-menu" hidden>
+          <button id="open" type="button"><b>設計データ</b><small>YAML ファイル</small></button>
+          <button id="pixel" type="button"><b>ドット絵</b><small>画像から1番で組む</small></button>
+        </div>
       </div>
-      <input id="file" type="file" accept=".yaml,.yml,.json,image/*" hidden />
+      <input id="file" type="file" accept=".yaml,.yml,.json" hidden />
       <input id="pixel-file" type="file" accept="image/*" hidden />
     </header>
     <nav id="side">

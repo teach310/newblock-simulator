@@ -487,6 +487,23 @@ for (const button of sceneButtons) {
 }
 for (const tab of tabButtons) tab.addEventListener('click', () => setTab(tab.dataset.tab as Item['kind']))
 
+// 読み込むボタン。押すと選択肢を出し、選ぶか外を押すと閉じる。
+const loadButton = document.querySelector<HTMLButtonElement>('#load')!
+const loadMenu = document.querySelector<HTMLElement>('#load-menu')!
+const setMenu = (open: boolean) => {
+  loadMenu.hidden = !open
+  loadButton.setAttribute('aria-expanded', String(open))
+}
+loadButton.addEventListener('click', (e) => {
+  e.stopPropagation()
+  setMenu(loadMenu.hidden)
+})
+loadMenu.addEventListener('click', () => setMenu(false))
+document.addEventListener('click', () => setMenu(false))
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') setMenu(false)
+})
+
 const fileInput = document.querySelector<HTMLInputElement>('#file')!
 document.querySelector('#open')!.addEventListener('click', () => fileInput.click())
 fileInput.addEventListener('change', () => {
