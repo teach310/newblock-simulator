@@ -172,9 +172,14 @@
       }
       .models {
         display: grid;
-        gap: 8px;
+        gap: 12px;
+        /* ボタンの影（::after）を、ボタンの裏・一覧の上に描く。 */
+        isolation: isolate;
       }
       .models button {
+        /* 影の厚み。押すとこの分沈む。 */
+        --depth: 6px;
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -184,27 +189,27 @@
         border: 2px solid var(--ink);
         border-radius: 12px;
         background: var(--panel);
-        box-shadow: 0 var(--press) 0 var(--ink);
         font-weight: 700;
         text-align: left;
         cursor: pointer;
       }
+      /* 影は作品のメインの色（--main）で塗り、紺の枠で囲む。明るい色でも白い背景に溶けない。 */
+      .models button::after {
+        content: '';
+        position: absolute;
+        inset: -2px;
+        z-index: -1;
+        border: 2px solid var(--ink);
+        border-radius: 12px;
+        background: var(--main, var(--ink));
+        transform: translateY(var(--depth));
+      }
       .models button.selected {
         background: var(--yellow);
-        transform: translateY(var(--press));
-        box-shadow: none;
+        transform: translateY(var(--depth));
       }
-      /* 作品に使っている色の粒。 */
-      .dots {
-        display: flex;
-        gap: 3px;
-        flex: none;
-      }
-      .dots i {
-        width: 10px;
-        height: 10px;
-        border: 1.5px solid var(--ink);
-        border-radius: 3px;
+      .models button.selected::after {
+        display: none;
       }
       .parts {
         display: grid;

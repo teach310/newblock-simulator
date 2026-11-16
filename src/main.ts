@@ -265,7 +265,7 @@ function renderList() {
         const name = document.createElement('span')
         name.textContent = itemName(item)
         button.append(name)
-        if (item.loaded.errors.length === 0) button.append(colorDots(item.loaded))
+        if (item.loaded.errors.length === 0) button.style.setProperty('--main', mainColor(item.loaded))
       }
       if (item.loaded.errors.length > 0) {
         const flag = document.createElement('span')
@@ -290,18 +290,12 @@ function itemName(item: Item): string {
   return item.loaded.name ?? item.loaded.file.replace(/\.(yaml|yml|json)$/, '')
 }
 
-/** 作品に使っている色を、多い順に5つまで並べた粒。 */
-function colorDots(model: LoadedModel): HTMLElement {
+/** 作品のメインの色。いちばん多く使っているパーツの色（同じ数なら先に出てくる色）。一覧のボタンの影を塗る。 */
+function mainColor(model: LoadedModel): string {
   const counts = new Map<string, number>()
   for (const { color } of model.placed) counts.set(color, (counts.get(color) ?? 0) + 1)
-  const dots = document.createElement('span')
-  dots.className = 'dots'
-  for (const [code] of [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5)) {
-    const dot = document.createElement('i')
-    dot.style.background = common.colors[code]?.hex ?? '#999999'
-    dots.append(dot)
-  }
-  return dots
+  const [code] = [...counts].reduce((best, entry) => (entry[1] > best[1] ? entry : best))
+  return common.colors[code]?.hex ?? '#999999'
 }
 
 // 一覧の札に出す、パーツの小さい絵。1回描いたら使い回す。
