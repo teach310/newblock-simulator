@@ -11,6 +11,7 @@ export function modelReport(model: LoadedModel): string[] {
     const key = `${Number(part.number)}番 ${common.colors[color]?.name ?? color}`
     counts.set(key, (counts.get(key) ?? 0) + 1)
   }
+  if (model.cubes !== undefined) lines.push(`マス ${model.cubes}個（1番の立方体を積んだ作品）`)
   lines.push(`パーツ ${model.placed.length}個: ${[...counts].map(([k, n]) => `${k}×${n}`).join('、')}`)
 
   // 外寸は作品の向き（最初のパーツとその rotate）を基準にした箱の大きさ。横は x、高さは y、奥行は z。
@@ -20,9 +21,10 @@ export function modelReport(model: LoadedModel): string[] {
   lines.push(`外寸 横${units[0]} × 高さ${units[1]} × 奥行${units[2]} 単位（${mm.join(' × ')} mm）`)
 
   // 各パーツの占める範囲。外寸が同じでも向きを間違えたパーツは範囲でわかる。
+  // マスの作品は位置が式で決まり向きを間違えようがないので、出さない（数千行になる）。
   // 原点は最初のパーツの原点（grid なら左下の裏）。x が右、y が上、z が手前。rotate を書くと最初のパーツごと回る。
-  lines.push('パーツの範囲（単位。x 右・y 上・z 手前。原点は最初のパーツの原点）:')
-  for (const p of model.placed) {
+  if (model.cubes === undefined) lines.push('パーツの範囲（単位。x 右・y 上・z 手前。原点は最初のパーツの原点）:')
+  for (const p of model.cubes === undefined ? model.placed : []) {
     const { min, max } = partBounds(p)
     const range = (['x', 'y', 'z'] as const).map((a) => `${a} ${num(min[a])}〜${num(max[a])}`).join('、')
     lines.push(`  ${p.id}（${Number(p.part.number)}番）: ${range}`)

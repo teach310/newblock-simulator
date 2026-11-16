@@ -137,6 +137,11 @@
       #top .key {
         color: var(--ink);
       }
+      .actions {
+        display: flex;
+        flex: none;
+        gap: 8px;
+      }
 
       /* 一覧 */
       #side {
@@ -483,6 +488,16 @@
           right: 10px;
         }
       }
+      /* さらに狭い画面: ボタンの文言を縮め、題名は2行にする。 */
+      @media (max-width: 560px) {
+        .wide {
+          display: none;
+        }
+        .brand h1 {
+          font-size: 13px;
+          word-break: keep-all;
+        }
+      }
       @media (max-width: 400px) {
         .presets {
           gap: 4px;
@@ -537,8 +552,12 @@
         </svg>
         <h1>ニューブロック シミュレーター</h1>
       </div>
-      <button id="open" class="key yellow" type="button">ファイルを開く</button>
-      <input id="file" type="file" accept=".yaml,.yml,.json" hidden />
+      <div class="actions">
+        <button id="pixel" class="key" type="button">ドット絵<span class="wide">から作る</span></button>
+        <button id="open" class="key yellow" type="button"><span class="wide">ファイルを</span>開く</button>
+      </div>
+      <input id="file" type="file" accept=".yaml,.yml,.json,image/*" hidden />
+      <input id="pixel-file" type="file" accept="image/*" hidden />
     </header>
     <nav id="side">
       <div class="tabs" role="tablist">

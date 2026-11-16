@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { parse } from 'yaml'
+import { cubesModel, type CubesSpec } from './cubes'
 import { findPlug, findSocket, type DirSpec } from './connectors'
 import { common, parts, type Part, type Vec2 } from './parts'
 import { findOverlaps } from './solids'
@@ -65,6 +66,8 @@ export interface LoadedModel {
   hidden?: boolean
   placed: PlacedPart[]
   errors: string[]
+  /** マスの作品（cubes）のマスの数。接続で組む作品にはない。 */
+  cubes?: number
 }
 
 const files = import.meta.glob(['../models/*.yaml', '../models/hidden/*.yaml'], {
@@ -76,7 +79,9 @@ const files = import.meta.glob(['../models/*.yaml', '../models/hidden/*.yaml'], 
 /** モデルの YAML を読み、位置を計算して検証する。JSON も YAML として読める。 */
 export function parseModel(file: string, text: string): LoadedModel {
   try {
-    const model = parse(text) as Model
+    const model = parse(text) as Model & Partial<CubesSpec>
+    // 1番だけで作るマスの作品は、位置を式で出す（src/cubes.ts）。
+    if (model && typeof model === 'object' && 'cubes' in model) return cubesModel(file, model as CubesSpec)
     if (!model || typeof model !== 'object' || !Array.isArray(model.parts)) {
       throw new Error('parts（使うパーツの一覧）がない')
     }

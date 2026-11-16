@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { partEdges, partGeometry } from './geometry'
 import { models, parseModel, type LoadedModel } from './models'
+import { pixelArtYaml } from './pixelart'
 import { common, parts, type LoadedPart, type Part } from './parts'
 import { modelReport } from './report'
 import { buildScenery, disposeScenery, SCENERY_KINDS } from './scenery'
@@ -143,23 +144,27 @@ function applyScenery() {
   for (const button of sceneButtons) button.setAttribute('aria-pressed', String((button.dataset.bg || undefined) === sceneryKind))
 }
 
+// 同じ番号のパーツの形と、同じ色の材質は使い回す（ドット絵では同じ 1番 が何千個も並ぶ）。
+const shapes = new Map<string, { faces: THREE.BufferGeometry; edges: THREE.BufferGeometry }>()
+const materials = new Map<string, THREE.Material>()
+const edgeMaterial = new THREE.LineBasicMaterial({ color: '#000000', transparent: true, opacity: 0.35 })
+
 /** パーツ1個の立体と稜線。 */
 function partObject(part: Part, code: string): THREE.Object3D {
-  const color = common.colors[code] ?? { hex: '#999999' }
-  const mesh = new THREE.Mesh(
-    partGeometry(part),
-    new THREE.MeshStandardMaterial({
+  let shape = shapes.get(part.number)
+  if (!shape) shapes.set(part.number, (shape = { faces: partGeometry(part), edges: partEdges(part) }))
+  let material = materials.get(code)
+  if (!material) {
+    const color = common.colors[code] ?? { hex: '#999999' }
+    material = new THREE.MeshStandardMaterial({
       color: color.hex,
       roughness: 0.55,
       transparent: !!color.clear,
       opacity: color.clear ? 0.6 : 1,
-    }),
-  )
-  const edges = new THREE.LineSegments(
-    partEdges(part),
-    new THREE.LineBasicMaterial({ color: '#000000', transparent: true, opacity: 0.35 }),
-  )
-  return new THREE.Group().add(mesh, edges)
+    })
+    materials.set(code, material)
+  }
+  return new THREE.Group().add(new THREE.Mesh(shape.faces, material), new THREE.LineSegments(shape.edges, edgeMaterial))
 }
 
 /** パーツの背面に、パーツの原点に合わせた1単位のマス目を置く。 */
@@ -377,16 +382,39 @@ function renderInfo() {
 }
 
 /** 渡されたモデルを一覧の先頭に加えて表示する。 */
-async function openModel(text: string, name: string, angles?: { az: number; el: number }) {
+async function openModel(
+  text: string,
+  name: string,
+  angles?: { az: number; el: number },
+  loaded = parseModel(name, text),
+) {
   const existing = items.findIndex(isOpened)
   if (existing >= 0) items.splice(existing, 1)
-  const item: Item = { kind: 'model', loaded: parseModel(name, text) }
+  const item: Item = { kind: 'model', loaded }
   opened = item
   items.unshift(item)
   show(item, { angles })
   // 圧縮は非同期なので、終わってから URL に反映する。
   item.encoded = await encodeText(text)
   if (selected === item) syncUrl()
+}
+
+/** ドット絵を、1番だけで作るマスの作品にして開く。 */
+async function openPixelArt(file: File) {
+  const name = file.name.replace(/\.[^.]+$/, '')
+  try {
+    await openModel(await pixelArtYaml(file, name), `${name}.yaml`, PIXEL_ANGLES)
+  } catch (e) {
+    await openModel('', name, undefined, { file: file.name, name, placed: [], errors: [(e as Error).message] })
+  }
+}
+// ドット絵は正面寄りから見せる。
+const PIXEL_ANGLES = { az: 25, el: 10 }
+
+/** 画像ならドット絵として、それ以外はモデルの YAML として開く。 */
+async function openFile(file: File) {
+  if (file.type.startsWith('image/')) openPixelArt(file)
+  else openModel(await file.text(), file.name)
 }
 
 let opened: Item | undefined
@@ -467,17 +495,24 @@ for (const tab of tabButtons) tab.addEventListener('click', () => setTab(tab.dat
 
 const fileInput = document.querySelector<HTMLInputElement>('#file')!
 document.querySelector('#open')!.addEventListener('click', () => fileInput.click())
-fileInput.addEventListener('change', async () => {
+fileInput.addEventListener('change', () => {
   const file = fileInput.files?.[0]
-  if (file) openModel(await file.text(), file.name)
+  if (file) openFile(file)
   fileInput.value = ''
+})
+const pixelInput = document.querySelector<HTMLInputElement>('#pixel-file')!
+document.querySelector('#pixel')!.addEventListener('click', () => pixelInput.click())
+pixelInput.addEventListener('change', () => {
+  const file = pixelInput.files?.[0]
+  if (file) openPixelArt(file)
+  pixelInput.value = ''
 })
 const main = document.querySelector<HTMLElement>('#main')!
 main.addEventListener('dragover', (e) => e.preventDefault())
 main.addEventListener('drop', async (e) => {
   e.preventDefault()
   const file = e.dataTransfer?.files[0]
-  if (file) openModel(await file.text(), file.name)
+  if (file) openFile(file)
 })
 
 document.body.dataset.view = params.get('view') ?? ''
