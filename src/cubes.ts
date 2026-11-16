@@ -103,7 +103,9 @@ export function cubesModel(file: string, spec: CubesSpec): LoadedModel {
 /** 組めないマスの並び。位置は図のとおり「何段目の何行目・何列目」で書く。 */
 function cubeProblems(cells: Map<string, { at: Vec3 }>, filled: (x: number, y: number, z: number) => boolean): string[] {
   const where = ([x, y, z]: Vec3) => `${y + 1}段目の${z + 1}行目・${x + 1}列目`
-  const problems = new Set<string>()
+  const problems: string[] = []
+  // 辺だけで接するマス。大きなドット絵では何百か所にもなるので、数と最初の1か所だけ出す。
+  const touching: Vec3[] = []
   // 辺だけで接するマス。2×2 の正方形の対角だけが埋まっていると、面の縁が重なって組めない。
   const planes: [Vec3, Vec3][] = [
     [[1, 0, 0], [0, 1, 0]],
@@ -114,9 +116,14 @@ function cubeProblems(cells: Map<string, { at: Vec3 }>, filled: (x: number, y: n
     for (const [u, v] of planes) {
       const p = (a: number, b: number): Vec3 => [at[0] + u[0] * a + v[0] * b, at[1] + u[1] * a + v[1] * b, at[2] + u[2] * a + v[2] * b]
       const has = (a: number, b: number) => filled(...p(a, b))
-      if (has(1, 1) && !has(1, 0) && !has(0, 1)) problems.add(`${where(at)}のマスが、辺だけで隣と接している（面が重なるので組めない）`)
-      if (has(1, -1) && !has(1, 0) && !has(0, -1)) problems.add(`${where(at)}のマスが、辺だけで隣と接している（面が重なるので組めない）`)
+      if (has(1, 1) && !has(1, 0) && !has(0, 1)) touching.push(at)
+      if (has(1, -1) && !has(1, 0) && !has(0, -1)) touching.push(at)
     }
+  }
+  if (touching.length > 0) {
+    problems.push(
+      `辺だけで隣と接しているマスが ${touching.length} か所ある（${where(touching[0])}など）。面が重なるので実物では組めない`,
+    )
   }
   // 面で接するマスのかたまりを数える。
   const seen = new Set<string>()
@@ -138,8 +145,8 @@ function cubeProblems(cells: Map<string, { at: Vec3 }>, filled: (x: number, y: n
       }
     }
   }
-  if (pieces > 1) problems.add(`マスが ${pieces} つのかたまりに分かれていて、つながっていない`)
-  return [...problems]
+  if (pieces > 1) problems.push(`マスが ${pieces} つのかたまりに分かれていて、つながっていない`)
+  return problems
 }
 
 /** マスの作品の YAML を書く。grid[y][x] は下から y 段目・左から x 列目の色コード（奥行1マス）。ドット絵用。 */

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { partEdges, partGeometry } from './geometry'
-import { models, parseModel, type LoadedModel } from './models'
+import { models, parseModel, type LoadedModel, type PlacedPart } from './models'
 import { pixelArtYaml } from './pixelart'
 import { common, parts, type LoadedPart, type Part } from './parts'
 import { modelReport } from './report'
@@ -93,6 +93,7 @@ function resize() {
 
 function show(item: Item, options: { keepCamera?: boolean; angles?: { az: number; el: number } } = {}) {
   selected = item
+  for (const child of stage.children) disposeBatch(child)
   stage.clear()
 
   if (item.kind === 'part') {
@@ -103,11 +104,7 @@ function show(item: Item, options: { keepCamera?: boolean; angles?: { az: number
       stage.add(object, unitGrid(object))
     }
   } else {
-    for (const placed of item.loaded.placed) {
-      const object = partObject(placed.part, placed.color)
-      object.applyMatrix4(placed.matrix)
-      stage.add(object)
-    }
+    stage.add(...modelObjects(item.loaded.placed))
   }
   applyScenery()
   if (!options.keepCamera) {
@@ -127,7 +124,7 @@ function applyScenery() {
   for (const child of backdrop.children) disposeScenery(child)
   backdrop.clear()
   const kind = selected?.kind === 'model' ? sceneryKind : undefined
-  const box = new THREE.Box3().setFromObject(stage)
+  const box = stageBox()
   const scenery = kind && !box.isEmpty() ? buildScenery(kind, box) : undefined
   if (scenery) backdrop.add(scenery.object)
   scene.background = scenery ? null : STAGE_COLOR
@@ -137,8 +134,8 @@ function applyScenery() {
   hemi.intensity = scenery?.hemi.intensity ?? 1.6
   sun.color.set(scenery?.sun.color ?? '#ffffff')
   sun.intensity = scenery?.sun.intensity ?? 1.6
-  camera.far = Math.max(500, (scenery?.radius ?? 0) * 2)
-  camera.updateProjectionMatrix()
+  sceneryRadius = scenery?.radius ?? 0
+  updateClip()
 
   scenesEl.hidden = selected?.kind !== 'model'
   for (const button of sceneButtons) button.setAttribute('aria-pressed', String((button.dataset.bg || undefined) === sceneryKind))
@@ -148,11 +145,18 @@ function applyScenery() {
 const shapes = new Map<string, { faces: THREE.BufferGeometry; edges: THREE.BufferGeometry }>()
 const materials = new Map<string, THREE.Material>()
 const edgeMaterial = new THREE.LineBasicMaterial({ color: '#000000', transparent: true, opacity: 0.35 })
+// 稜線をまとめて描くための材質。three.js の線は InstancedMesh にできないので、
+// USE_INSTANCING を立てて、形の instanceMatrix で1本ずつ動かす。
+const batchEdgeMaterial = edgeMaterial.clone()
+batchEdgeMaterial.defines = { USE_INSTANCING: '' }
 
-/** パーツ1個の立体と稜線。 */
-function partObject(part: Part, code: string): THREE.Object3D {
+function shapeOf(part: Part) {
   let shape = shapes.get(part.number)
   if (!shape) shapes.set(part.number, (shape = { faces: partGeometry(part), edges: partEdges(part) }))
+  return shape
+}
+
+function materialOf(code: string): THREE.Material {
   let material = materials.get(code)
   if (!material) {
     const color = common.colors[code] ?? { hex: '#999999' }
@@ -164,7 +168,57 @@ function partObject(part: Part, code: string): THREE.Object3D {
     })
     materials.set(code, material)
   }
-  return new THREE.Group().add(new THREE.Mesh(shape.faces, material), new THREE.LineSegments(shape.edges, edgeMaterial))
+  return material
+}
+
+/** パーツ1個の立体と稜線。 */
+function partObject(part: Part, code: string): THREE.Object3D {
+  return new THREE.Group().add(new THREE.Mesh(shapeOf(part).faces, materialOf(code)), new THREE.LineSegments(shapeOf(part).edges, edgeMaterial))
+}
+
+/**
+ * 作品の表示物。1個ずつ描くと、パーツが数千個の作品では回すたびに数万回描くことになるので、
+ * 同じ番号・同じ色のパーツはまとめて1回で描き（InstancedMesh）、稜線も番号ごとに1回で描く。
+ */
+function modelObjects(placed: PlacedPart[]): THREE.Object3D[] {
+  const groups = (key: (p: PlacedPart) => string) => {
+    const map = new Map<string, PlacedPart[]>()
+    for (const p of placed) {
+      const list = map.get(key(p))
+      if (list) list.push(p)
+      else map.set(key(p), [p])
+    }
+    return [...map.values()]
+  }
+  const objects: THREE.Object3D[] = []
+  for (const list of groups((p) => `${p.part.number} ${p.color}`)) {
+    const mesh = new THREE.InstancedMesh(shapeOf(list[0].part).faces, materialOf(list[0].color), list.length)
+    list.forEach((p, i) => mesh.setMatrixAt(i, p.matrix))
+    mesh.computeBoundingBox()
+    mesh.computeBoundingSphere()
+    objects.push(mesh)
+  }
+  for (const list of groups((p) => p.part.number)) {
+    const edges = shapeOf(list[0].part).edges
+    const geometry = new THREE.InstancedBufferGeometry()
+    geometry.setAttribute('position', edges.getAttribute('position'))
+    const matrices = new Float32Array(list.length * 16)
+    list.forEach((p, i) => p.matrix.toArray(matrices, i * 16))
+    geometry.setAttribute('instanceMatrix', new THREE.InstancedBufferAttribute(matrices, 16))
+    geometry.instanceCount = list.length
+    const lines = new THREE.LineSegments(geometry, batchEdgeMaterial)
+    // 外形の計算と画面外の省略は形1個分の大きさでしかできないので、どちらにも使わせない。
+    lines.frustumCulled = false
+    lines.userData.batchEdges = true
+    objects.push(lines)
+  }
+  return objects
+}
+
+/** まとめて描いた表示物の、作品ごとに作ったバッファを捨てる（形と材質は使い回すので残す）。 */
+function disposeBatch(object: THREE.Object3D) {
+  if (object instanceof THREE.InstancedMesh) object.dispose()
+  if (object.userData.batchEdges) (object as THREE.LineSegments).geometry.dispose()
 }
 
 /** パーツの背面に、パーツの原点に合わせた1単位のマス目を置く。 */
@@ -183,9 +237,29 @@ function unitGrid(object: THREE.Object3D): THREE.Object3D {
   return grid
 }
 
+let sceneryRadius = 0
+
+/**
+ * 描画する距離の範囲を、作品と風景の大きさに合わせる。固定だと、大きなドット絵は遠すぎて描かれず、
+ * 小さなパーツは手前と奥の区別が粗くなる。
+ */
+function updateClip() {
+  const radius = Math.max(stageBox().getBoundingSphere(new THREE.Sphere()).radius, 1)
+  camera.near = radius / 50
+  camera.far = Math.max(radius * 40, sceneryRadius * 2.2)
+  camera.updateProjectionMatrix()
+}
+
+/** 作品全体の外形。まとめて描いた稜線は形1個分の外形しか持たないので除く（面のほうで足りる）。 */
+function stageBox(): THREE.Box3 {
+  const box = new THREE.Box3()
+  for (const child of stage.children) if (!child.userData.batchEdges) box.expandByObject(child)
+  return box
+}
+
 /** 全体が収まる距離に、angles の角度でカメラを置く。 */
 function frame() {
-  const box = new THREE.Box3().setFromObject(stage)
+  const box = stageBox()
   if (box.isEmpty()) return
   const sphere = box.getBoundingSphere(new THREE.Sphere())
   // 縦長の画面では横の画角のほうが狭いので、狭いほうに収まる距離にする。
