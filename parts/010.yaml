@@ -23,7 +23,7 @@ holes:
 connectors:
   - { type: hole, pos: [0, 0], rot_deg: 0 }
 
-colors: [y]
+colors: [y, cy]   # クリア黄はストアで未確認。実物の写真で確認
 
 source:
   url: https://item.rakuten.co.jp/gakkensf/zp84044/

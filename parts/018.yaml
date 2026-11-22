@@ -11,7 +11,7 @@ shape: |
   #############
   ..#.#.#.#.#..
 
-colors: [dg]
+colors: [dg, lg]   # グレーはストアに単品がないが、ユーザーが実物で確認
 
 source:
   url: https://item.rakuten.co.jp/gakkensf/zp84083/

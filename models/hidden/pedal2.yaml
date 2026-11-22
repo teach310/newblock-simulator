@@ -1,0 +1,229 @@
+# 写真のペダル。まず床（下から見た写真）を作る。床はすべて同じ平面。
+# x の小さい側が赤い箱、大きい側がつま先。下から見ると奥と手前が逆になるので、z の小さい側（奥）が写真の下の列。
+# 箱の下は 1番と6番を交互に並べ、まん中の列だけ濃いグレーの18番にする（6番は四辺とも凸2本で、1番の凸1本の辺とかみ合う）。
+# 18番の先に、グレーの18番を横向きにつなぎ、赤い5番2枚（車軸の受け）と白い1番（つま先）を付ける。
+# ここまでの床（parts の holdF まで、joints の holdF まで）は実物の写真と照合済み。パーツを足すときも変えない。
+name: ペダル2
+parts:
+  - { id: spine, part: "018", color: dg, rotate: [-90, 0, 0] }  # まん中の列
+  - { id: fA0, part: "001", color: r }   # 奥の列: 赤1番（90°回した向き）
+  - { id: fB0, part: "001", color: y }   # 奥の列: 黄1番
+  - { id: fC0, part: "006", color: g }   # 奥の列: 緑6番
+  - { id: fA1, part: "001", color: r }   # まん中の列の端: 赤1番
+  - { id: fA2, part: "001", color: w }   # 手前の列: 白1番（90°回した向き）
+  - { id: fB2, part: "001", color: b }   # 手前の列: 青1番
+  - { id: fC2, part: "006", color: g }   # 手前の列: 緑6番
+  - { id: base, part: "018", color: lg } # 先の床（横向き）
+  - { id: tip, part: "001", color: w }   # つま先（90°回した向き）
+  - { id: holdB, part: "005", color: r } # 車軸の受け
+  - { id: holdF, part: "005", color: r }
+  # 手前の面（横から見た写真の手前）。箱側から 緑1番・赤1番（90°回した向き）・黄7番・黄5番
+  - { id: wF1, part: "001", color: g }
+  - { id: wF2, part: "001", color: r }
+  - { id: wF3, part: "007", color: cy }
+  - { id: wF4, part: "005", color: y }
+  - { id: barF, part: "011", color: w }  # 黄7番の穴に通す棒。外へ1マス出し、内側の先に丸
+  - { id: discF, part: "010", color: y }
+  # 奥の面（反対側から撮った写真の手前）。箱側から 白1番・黄1番（90°回した向き）・緑7番・黄5番
+  - { id: wB1, part: "001", color: w }
+  - { id: wB2, part: "001", color: y }
+  - { id: wB3, part: "007", color: g }
+  - { id: wB4, part: "005", color: y }
+  - { id: barB, part: "011", color: w }  # 緑7番の穴に通す棒。外へ1マス出し、内側の先に丸
+  - { id: discB, part: "010", color: y }
+  # 足で踏むペダル。赤5番2枚のまん中の穴に15番の車軸を通し、その上の凸に踏み板（グレー18番）を差す
+  - { id: axle, part: "015", color: w }
+  - { id: pedal, part: "018", color: lg }
+  - { id: stop, part: "161", color: r }  # 踏み板の箱側の端の手前に逆さに立てる
+  # 161番の両隣。床の黄1番と青1番の穴に白い棒を立てる。黄の側は棒の先にクリア黄の丸、青の側は棒の先に赤1番を寝かせる
+  - { id: postY, part: "011", color: w }
+  - { id: capY, part: "010", color: cy }
+  - { id: postB, part: "011", color: w }
+  - { id: capB, part: "001", color: r }
+  # 赤い箱: 箱側の端の列に1番の立方体のマスを3つ並べ、手前の角のマスの上にもう1つ載せる（マスの位置は k<列><段><行>）。
+  # 床の fA0〜fA2 と両側の面の wB1・wF1 は、そのままマスの面になる。下の段の踏み板の側は床の B 列と重なるので面がない。
+  # 上のマスはまん中の側の面を開けておき、横から物を入れられるようにする（下の手前のマスとつながった空間になる）
+  - { id: k000top, part: "001", color: r }
+  - { id: k000left, part: "001", color: r }
+  - { id: k001top, part: "001", color: r }
+  - { id: k001left, part: "001", color: r }
+  - { id: k002left, part: "001", color: r }
+  - { id: k012front, part: "001", color: r }
+  - { id: k012top, part: "001", color: r }
+  - { id: k012left, part: "001", color: r }
+  - { id: k012right, part: "001", color: r }
+joints:
+  # 18番の奥の縁に、黄1番と緑6番の下の辺をかみ合わせる
+  - socket: { part: fB0, at: [2.5, 0.5] }
+    plug: { part: spine, at: [2.5, 4.5] }
+  - socket: { part: spine, at: [3.5, 4.5] }
+    plug: { part: fB0, at: [3.5, 0.5] }
+  - socket: { part: fC0, at: [2.5, 0.5] }
+    plug: { part: spine, at: [6.5, 4.5] }
+  - socket: { part: spine, at: [5.5, 4.5] }
+    plug: { part: fC0, at: [1.5, 0.5] }
+  # 18番の手前の縁に、青1番と緑6番の上の辺をかみ合わせる
+  - socket: { part: fB2, at: [2.5, 4.5] }
+    plug: { part: spine, at: [2.5, 0.5] }
+  - socket: { part: spine, at: [3.5, 0.5] }
+    plug: { part: fB2, at: [3.5, 4.5] }
+  - socket: { part: fC2, at: [2.5, 4.5] }
+    plug: { part: spine, at: [6.5, 0.5] }
+  - socket: { part: spine, at: [5.5, 0.5] }
+    plug: { part: fC2, at: [1.5, 4.5] }
+  # 18番の箱側の端の凹に、赤1番の横の凸
+  - socket: { part: spine, at: [0.5, 2.5] }
+    plug: { part: fA1, at: [4.5, 2.5] }
+  # 赤1番（回した向き）: 横の凹に黄1番の凸、下の凸を赤1番の上の凹へ
+  - socket: { part: fA0, at: [2.5, 0.5] }
+    plug: { part: fB0, at: [0.5, 2.5] }
+  - socket: { part: fA1, at: [2.5, 4.5] }
+    plug: { part: fA0, at: [0.5, 2.5] }
+  # 白1番（回した向き）: 横の凹に青1番の凸、上の凸を赤1番の下の凹へ
+  - socket: { part: fA2, at: [2.5, 4.5] }
+    plug: { part: fB2, at: [0.5, 2.5] }
+  - socket: { part: fA1, at: [2.5, 0.5] }
+    plug: { part: fA2, at: [4.5, 2.5] }
+  # 18番の先の端の凹に、横向きのグレー18番の縁のまん中の凸
+  - socket: { part: spine, at: [12.5, 2.5] }
+    plug: { part: base, at: [6.5, 0.5] }
+  # グレー18番の反対の縁のまん中の凸を、白1番（回した向き）の横の凹へ
+  - socket: { part: tip, at: [2.5, 4.5] }
+    plug: { part: base, at: [6.5, 4.5] }
+  # 赤5番を立て、下の凸2本をグレー18番の両側の縁の凹へ上から
+  - socket: { part: base, at: [3.5, 0.5] }
+    plug: { part: holdB, at: [2.5, 0.5] }
+  - socket: { part: base, at: [3.5, 4.5] }
+    plug: { part: holdB, at: [6.5, 0.5] }
+  - socket: { part: base, at: [9.5, 0.5] }
+    plug: { part: holdF, at: [2.5, 0.5] }
+  - socket: { part: base, at: [9.5, 4.5] }
+    plug: { part: holdF, at: [6.5, 0.5] }
+
+  # 手前の面: 床の手前の列の縁に1番を立てる。白1番（回した向き）の凸1本を緑1番の下の凹へ
+  - socket: { part: wF1, at: [2.5, 0.5] }
+    plug: { part: fA2, at: [0.5, 2.5] }
+    via: back
+  # 赤1番（回した向き）の下の凸1本を、青1番の縁の凹へ
+  - socket: { part: fB2, at: [2.5, 0.5] }
+    plug: { part: wF2, at: [0.5, 2.5] }
+    via: front
+  # 緑1番の横の凸を赤1番の横の凹へ、赤1番の反対の凹に黄7番の横の凸（同じ平面）
+  - socket: { part: wF2, at: [2.5, 4.5] }
+    plug: { part: wF1, at: [4.5, 2.5] }
+  - socket: { part: wF2, at: [2.5, 0.5] }
+    plug: { part: wF3, at: [0.5, 2.5] }
+  # 黄7番の下の凸を、緑6番の縁の凹へ
+  - socket: { part: fC2, at: [2.5, 0.5] }
+    plug: { part: wF3, at: [2.5, 0.5] }
+  # 黄7番の反対の凸を黄5番の凹の端へ。黄5番の下の凸をグレー18番の端の凹へ
+  - socket: { part: wF4, at: [8.5, 2.5] }
+    plug: { part: wF3, at: [4.5, 2.5] }
+  - socket: { part: base, at: [12.5, 2.5] }
+    plug: { part: wF4, at: [2.5, 0.5] }
+  # 黄7番の穴に棒を内側へ通し、1マス外へ出す。棒の内側の先に丸
+  - socket: { part: wF3, at: [2.5, 2.5] }
+    plug: { part: barF, at: [4.5, 0.5] }
+    via: back
+    slide: 1
+  - socket: { part: discF, at: [0, 0] }
+    plug: { part: barF, at: [0.5, 0.5] }
+
+  # 奥の面: 床の奥の列の縁に立てる。赤1番（回した向き）の凸1本を白1番の下の凹へ
+  - socket: { part: wB1, at: [2.5, 0.5] }
+    plug: { part: fA0, at: [4.5, 2.5] }
+    via: front
+  # 黄1番（回した向き）の下の凸1本を、黄1番の縁の凹へ
+  - socket: { part: fB0, at: [2.5, 4.5] }
+    plug: { part: wB2, at: [0.5, 2.5] }
+    via: front
+  # 白1番の横の凸を黄1番の横の凹へ、黄1番の反対の凹に緑7番の横の凸（同じ平面）
+  - socket: { part: wB2, at: [2.5, 4.5] }
+    plug: { part: wB1, at: [4.5, 2.5] }
+  - socket: { part: wB2, at: [2.5, 0.5] }
+    plug: { part: wB3, at: [0.5, 2.5] }
+  # 緑7番の下の凸を、緑6番の縁の凹へ
+  - socket: { part: fC0, at: [2.5, 4.5] }
+    plug: { part: wB3, at: [2.5, 0.5] }
+  # 緑7番の反対の凸を黄5番の凹の端へ。黄5番の下の凸をグレー18番の端の凹へ
+  - socket: { part: wB4, at: [8.5, 2.5] }
+    plug: { part: wB3, at: [4.5, 2.5] }
+  - socket: { part: base, at: [0.5, 2.5] }
+    plug: { part: wB4, at: [2.5, 0.5] }
+  # 緑7番の穴に棒を内側へ通し、1マス外へ出す。棒の内側の先に丸
+  - socket: { part: wB3, at: [2.5, 2.5] }
+    plug: { part: barB, at: [4.5, 0.5] }
+    via: front
+    slide: 1
+  - socket: { part: discB, at: [0, 0] }
+    plug: { part: barB, at: [0.5, 0.5] }
+
+  # 車軸の両側の丸い軸を、赤5番のまん中の穴へ。踏み板の箱側の端が床の18番に載るまで下げる（両端は入る向きが逆なので roll の符号も逆）
+  - socket: { part: holdB, at: [4.5, 2.5] }
+    plug: { part: axle, at: [1.5, 0.5] }
+    roll: 191
+  - socket: { part: holdF, at: [4.5, 2.5] }
+    plug: { part: axle, at: [7.5, 0.5] }
+    roll: 169
+  # 踏み板の先から2つ目の穴に、車軸の上の凸を下から
+  - socket: { part: pedal, at: [2.5, 2.5] }
+    plug: { part: axle, at: [4.5, 1.5] }
+
+  # 161番を逆さにし、八角形の凸を床の18番の箱側の穴へ上から差す
+  - socket: { part: spine, at: [2.5, 2.5] }
+    plug: { part: stop, at: [1.5, 2.5] }
+    via: front
+    roll: 0   # 面を箱側に向ける
+
+  # 床の黄1番の穴に棒を立て、上の端にクリア黄の丸
+  - socket: { part: fB0, at: [2.5, 2.5] }
+    plug: { part: postY, at: [0.5, 0.5] }
+    via: front
+  - socket: { part: capY, at: [0, 0] }
+    plug: { part: postY, at: [4.5, 0.5] }
+  # 床の青1番の穴に棒を立て、上の端に赤1番を寝かせて差す。赤1番の縁の凹は、手前の面の赤1番の上の凸を受ける
+  - socket: { part: fB2, at: [2.5, 2.5] }
+    plug: { part: postB, at: [0.5, 0.5] }
+    via: front
+  - socket: { part: capB, at: [2.5, 2.5] }
+    plug: { part: postB, at: [4.5, 0.5] }
+  - socket: { part: capB, at: [2.5, 0.5] }
+    plug: { part: wF2, at: [4.5, 2.5] }
+
+  # 赤い箱: マスの面どうしの接続（マスの図から書き出した。向きはシミュレーターが選ぶ）
+  - socket: { part: k000left, at: [2.5, 0.5] }
+    plug: { part: wB1, at: [0.5, 2.5] }
+  - socket: { part: wB1, at: [2.5, 4.5] }
+    plug: { part: k000top, at: [0.5, 2.5] }
+  - socket: { part: k001top, at: [2.5, 0.5] }
+    plug: { part: k000top, at: [4.5, 2.5] }
+  - socket: { part: fA0, at: [2.5, 4.5] }
+    plug: { part: k000left, at: [0.5, 2.5] }
+  - socket: { part: k000top, at: [2.5, 0.5] }
+    plug: { part: k000left, at: [4.5, 2.5] }
+  - socket: { part: k001left, at: [2.5, 4.5] }
+    plug: { part: k001top, at: [0.5, 2.5] }
+  - socket: { part: k001left, at: [2.5, 0.5] }
+    plug: { part: fA1, at: [0.5, 2.5] }
+  - socket: { part: k000left, at: [2.5, 4.5] }
+    plug: { part: k001left, at: [0.5, 2.5] }
+  - socket: { part: k002left, at: [2.5, 0.5] }
+    plug: { part: k001left, at: [4.5, 2.5] }
+  - socket: { part: k002left, at: [2.5, 4.5] }
+    plug: { part: wF1, at: [0.5, 2.5] }
+  - socket: { part: fA2, at: [2.5, 0.5] }
+    plug: { part: k002left, at: [0.5, 2.5] }
+  - socket: { part: k012left, at: [2.5, 0.5] }
+    plug: { part: k002left, at: [4.5, 2.5] }
+  - socket: { part: wF1, at: [2.5, 4.5] }
+    plug: { part: k012front, at: [0.5, 2.5] }
+  - socket: { part: k012top, at: [2.5, 4.5] }
+    plug: { part: k012front, at: [4.5, 2.5] }
+  - socket: { part: k012left, at: [2.5, 4.5] }
+    plug: { part: k012top, at: [0.5, 2.5] }
+  - socket: { part: k012right, at: [2.5, 0.5] }
+    plug: { part: k012top, at: [4.5, 2.5] }
+  - socket: { part: k012front, at: [2.5, 4.5] }
+    plug: { part: k012left, at: [4.5, 2.5] }
+  - socket: { part: k012front, at: [2.5, 0.5] }
+    plug: { part: k012right, at: [4.5, 2.5] }

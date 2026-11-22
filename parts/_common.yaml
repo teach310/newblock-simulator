@@ -19,6 +19,8 @@ colors:
   w: { name: 白, hex: "#f2f2f2" }
   lb: { name: 水色, hex: "#7cc4e8" }
   cb: { name: クリア水色, hex: "#a8dcf0", clear: true }
+  # クリア黄はユーザーが実物で確認（7番）。略号は仮
+  cy: { name: クリア黄, hex: "#f2dc5a", clear: true }
   lg: { name: グレー, hex: "#c8c8c8" }
   o: { name: オレンジ, hex: "#f08a24" }
   pk: { name: ピンク, hex: "#f29ac0" }

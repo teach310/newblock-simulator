@@ -11,7 +11,7 @@ shape: |
   .########
   ..#...#..
 
-colors: [w, lg]
+colors: [w, lg, r, y]   # 赤・黄はストアに単品がないが、ユーザーが実物で確認
 
 source:
   url: https://item.rakuten.co.jp/gakkensf/zp84068/

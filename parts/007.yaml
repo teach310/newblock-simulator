@@ -11,7 +11,7 @@ shape: |
   .###.
   ..#..
 
-colors: [r, b, y, g, w]
+colors: [r, b, y, g, w, cy]   # クリア黄はストアで未確認。ユーザーが実物で確認
 
 source:
   url: https://item.rakuten.co.jp/gakkensf/zp84012/

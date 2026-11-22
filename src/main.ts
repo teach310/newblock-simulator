@@ -64,8 +64,8 @@ const items: Item[] = [
   ...models.map((loaded): Item => ({ kind: 'model', loaded })),
   ...parts.map((loaded): Item => ({ kind: 'part', loaded })),
 ]
-// models/hidden/ のモデルは一覧に出さない。item で指定されたときだけ開く。
-const isHidden = (item: Item) => item.kind === 'model' && item.loaded.hidden === true
+// models/hidden/ のモデルは一覧に出さない。item で指定されたときだけ開く。開発サーバーでは出す。
+const isHidden = (item: Item) => !import.meta.env.DEV && item.kind === 'model' && item.loaded.hidden === true
 const itemKey = (item: Item) => `${item.kind}/${item.loaded.file.replace('.yaml', '')}`
 
 const DEFAULT_ANGLES = { part: { az: 11, el: 8 }, model: { az: 30, el: 20 } }
@@ -164,7 +164,7 @@ function materialOf(code: string): THREE.Material {
       color: color.hex,
       roughness: 0.55,
       transparent: !!color.clear,
-      opacity: color.clear ? 0.6 : 1,
+      opacity: color.clear ? 0.8 : 1,
     })
     materials.set(code, material)
   }
