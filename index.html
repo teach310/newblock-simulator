@@ -569,6 +569,18 @@
       body[data-view='image'] #main {
         height: 100%;
       }
+      /* 埋め込み（iframe の中）: 見出しと一覧を出さず、3D と操作ボタンだけにする。 */
+      body[data-embed] {
+        display: block;
+      }
+      body[data-embed] #topfill,
+      body[data-embed] #top,
+      body[data-embed] #side {
+        display: none;
+      }
+      body[data-embed] #main {
+        height: 100%;
+      }
       /* view=report: 検証結果のテキストだけを出す。 */
       body[data-view='report'] {
         display: block;

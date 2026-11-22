@@ -607,6 +607,8 @@ main.addEventListener('drop', async (e) => {
 })
 
 document.body.dataset.view = params.get('view') ?? ''
+// Notion などに埋め込まれたとき（iframe の中）は、見出しと一覧を出さず 3D と操作ボタンだけにする。枠が小さいと崩れるため。
+if (window.self !== window.top) document.body.dataset.embed = ''
 window.addEventListener('resize', resize)
 resize()
 
