@@ -5,7 +5,7 @@
 # ここまでの床（parts の holdF まで、joints の holdF まで）は実物の写真と照合済み。パーツを足すときも変えない。
 name: ペダル2
 parts:
-  - { id: spine, part: "018", color: dg, rotate: [-90, 0, 0] }  # まん中の列
+  - { id: spine, part: "018", color: dg, rotate: [-90, -90, 0] }  # まん中の列。全体を回し、つま先を正面（手前）に向ける
   - { id: fA0, part: "001", color: r }   # 奥の列: 赤1番（90°回した向き）
   - { id: fB0, part: "001", color: y }   # 奥の列: 黄1番
   - { id: fC0, part: "006", color: g }   # 奥の列: 緑6番
