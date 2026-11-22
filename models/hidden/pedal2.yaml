@@ -42,13 +42,12 @@ parts:
   - { id: capB, part: "001", color: r }
   # 赤い箱: 箱側の端の列に1番の立方体のマスを3つ並べ、手前の角のマスの上にもう1つ載せる（マスの位置は k<列><段><行>）。
   # 床の fA0〜fA2 と両側の面の wB1・wF1 は、そのままマスの面になる。下の段の踏み板の側は床の B 列と重なるので面がない。
-  # 上のマスはまん中の側の面を開けておき、横から物を入れられるようにする（下の手前のマスとつながった空間になる）
-  - { id: k000top, part: "001", color: r }
+  # 上に飛び出たマスの横の2マスは上の面を開けておき、上から物を入れられるようにする
   - { id: k000left, part: "001", color: r }
-  - { id: k001top, part: "001", color: r }
   - { id: k001left, part: "001", color: r }
   - { id: k002left, part: "001", color: r }
   - { id: k012front, part: "001", color: r }
+  - { id: k012back, part: "001", color: r }
   - { id: k012top, part: "001", color: r }
   - { id: k012left, part: "001", color: r }
   - { id: k012right, part: "001", color: r }
@@ -193,16 +192,8 @@ joints:
   # 赤い箱: マスの面どうしの接続（マスの図から書き出した。向きはシミュレーターが選ぶ）
   - socket: { part: k000left, at: [2.5, 0.5] }
     plug: { part: wB1, at: [0.5, 2.5] }
-  - socket: { part: wB1, at: [2.5, 4.5] }
-    plug: { part: k000top, at: [0.5, 2.5] }
-  - socket: { part: k001top, at: [2.5, 0.5] }
-    plug: { part: k000top, at: [4.5, 2.5] }
   - socket: { part: fA0, at: [2.5, 4.5] }
     plug: { part: k000left, at: [0.5, 2.5] }
-  - socket: { part: k000top, at: [2.5, 0.5] }
-    plug: { part: k000left, at: [4.5, 2.5] }
-  - socket: { part: k001left, at: [2.5, 4.5] }
-    plug: { part: k001top, at: [0.5, 2.5] }
   - socket: { part: k001left, at: [2.5, 0.5] }
     plug: { part: fA1, at: [0.5, 2.5] }
   - socket: { part: k000left, at: [2.5, 4.5] }
@@ -219,11 +210,17 @@ joints:
     plug: { part: k012front, at: [0.5, 2.5] }
   - socket: { part: k012top, at: [2.5, 4.5] }
     plug: { part: k012front, at: [4.5, 2.5] }
+  - socket: { part: k012top, at: [2.5, 0.5] }
+    plug: { part: k012back, at: [4.5, 2.5] }
   - socket: { part: k012left, at: [2.5, 4.5] }
     plug: { part: k012top, at: [0.5, 2.5] }
   - socket: { part: k012right, at: [2.5, 0.5] }
     plug: { part: k012top, at: [4.5, 2.5] }
+  - socket: { part: k012back, at: [2.5, 4.5] }
+    plug: { part: k012left, at: [0.5, 2.5] }
   - socket: { part: k012front, at: [2.5, 4.5] }
     plug: { part: k012left, at: [4.5, 2.5] }
+  - socket: { part: k012back, at: [2.5, 0.5] }
+    plug: { part: k012right, at: [0.5, 2.5] }
   - socket: { part: k012front, at: [2.5, 0.5] }
     plug: { part: k012right, at: [4.5, 2.5] }
