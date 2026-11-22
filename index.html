@@ -573,9 +573,11 @@
       body[data-embed] {
         display: block;
       }
+      /* 画像の保存は、埋め込み先が共有やダウンロードを止めていると動かないので出さない。 */
       body[data-embed] #topfill,
       body[data-embed] #top,
-      body[data-embed] #side {
+      body[data-embed] #side,
+      body[data-embed] #save {
         display: none;
       }
       body[data-embed] #main {
