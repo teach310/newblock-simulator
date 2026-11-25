@@ -302,8 +302,14 @@
       #main {
         grid-area: main;
         position: relative;
+        display: grid;
+        place-items: center;
         min-width: 0;
         min-height: 0;
+      }
+      /* 縦横比を決めたとき: 3D の枠の外を帯にして、保存される範囲がわかるようにする。 */
+      body[data-ratio]:not([data-ratio='']) #main {
+        background: #d5deec;
       }
       #view {
         display: block;
@@ -427,6 +433,54 @@
       }
       #scenes [data-bg='night'] {
         background: radial-gradient(circle at 68% 30%, #fff3c4 0 3px, transparent 3.5px), linear-gradient(#0b1636 0 60%, #22423a 60%);
+      }
+      /* 縦横比。ボタンの中の四角がそのまま比の見本になっている。 */
+      #ratios {
+        display: flex;
+        gap: 6px;
+        padding: 6px 8px;
+        border: 2px solid var(--ink);
+        border-radius: 14px;
+        background: var(--panel);
+      }
+      #ratios button {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        background: none;
+        cursor: pointer;
+      }
+      #ratios button[aria-pressed='true'] {
+        background: var(--yellow);
+      }
+      #ratios i {
+        border: 2px solid var(--ink);
+        border-radius: 3px;
+      }
+      #ratios [data-ratio=''] i {
+        width: 22px;
+        height: 22px;
+        border-style: dashed;
+      }
+      #ratios [data-ratio='16:9'] i {
+        width: 24px;
+        height: 14px;
+      }
+      #ratios [data-ratio='4:3'] i {
+        width: 22px;
+        height: 17px;
+      }
+      #ratios [data-ratio='1:1'] i {
+        width: 19px;
+        height: 19px;
+      }
+      #ratios [data-ratio='3:4'] i {
+        width: 15px;
+        height: 20px;
       }
       #problems {
         max-width: min(360px, 100%);
@@ -645,6 +699,13 @@
             <button type="button" data-bg="meadow" title="草原" aria-label="草原"></button>
             <button type="button" data-bg="beach" title="海辺" aria-label="海辺"></button>
             <button type="button" data-bg="night" title="夜" aria-label="夜"></button>
+          </div>
+          <div id="ratios" role="group" aria-label="縦横比">
+            <button type="button" data-ratio="" title="画面いっぱい" aria-label="画面いっぱい"><i></i></button>
+            <button type="button" data-ratio="16:9" title="横長" aria-label="横長"><i></i></button>
+            <button type="button" data-ratio="4:3" title="やや横長" aria-label="やや横長"><i></i></button>
+            <button type="button" data-ratio="1:1" title="正方形" aria-label="正方形"><i></i></button>
+            <button type="button" data-ratio="3:4" title="縦長" aria-label="縦長"><i></i></button>
           </div>
           <details id="problems" hidden>
             <summary><span class="flag"></span><span id="problem-count"></span></summary>

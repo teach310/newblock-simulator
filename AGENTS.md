@@ -20,6 +20,7 @@ main にマージすると Cloudflare Workers の GitHub 連携で自動で公�
 - `model`: モデルの YAML を gzip して base64url にしたもの（gzip なしも読める）。`item`: 同梱のモデルやパーツ。
 - `az` / `el`: カメラの左右 / 上下の角度（度）。
 - `bg`: 作品の背景の風景（`meadow` / `beach` / `night`。`src/scenery.ts`）。省略すると無地。
+- `ratio`: 3D の縦横比（`16:9` / `4:3` / `1:1` / `3:4`）。省略すると画面いっぱい。決めたときの画像の保存は、その比の決まった大きさで描き直す。
 - `view=image`: 3D だけを表示。`view=report`: 検証結果のテキストだけを `<pre id="report">` に出す。
 - iframe に埋め込まれたとき（Notion など）は、見出しと一覧と画像の保存を出さず、3D と操作ボタンだけにする。
 - 外部の AI 向けの説明は `/llms.txt`。`scripts/llms.ts` がパーツ DB から `public/llms.txt` を生成する（コミットしない）。

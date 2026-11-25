@@ -17,6 +17,7 @@ type Item =
 //   item:  同梱のモデルやパーツ（model/box-005, part/001）
 //   az, el: カメラの角度（度）。az は左右、el は上下
 //   bg:    作品の背景の風景（meadow = 草原, beach = 海辺, night = 夜）。省略すると無地
+//   ratio: 3D の縦横比（16:9, 4:3, 1:1, 3:4）。省略すると画面いっぱい。保存する画像もこの比になる
 //   view:  image = 3D だけを表示、report = 検証結果のテキストだけを表示
 const params = new URLSearchParams(location.hash.slice(1))
 
@@ -30,6 +31,7 @@ const nameEl = document.querySelector<HTMLElement>('#name')!
 const tabButtons = [...document.querySelectorAll<HTMLButtonElement>('.tabs button')]
 const scenesEl = document.querySelector<HTMLElement>('#scenes')!
 const sceneButtons = [...scenesEl.querySelectorAll<HTMLButtonElement>('button')]
+const ratioButtons = [...document.querySelectorAll<HTMLButtonElement>('#ratios button')]
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
 renderer.setPixelRatio(window.devicePixelRatio)
@@ -74,14 +76,38 @@ let selected: Item | undefined
 let colorCode: string | undefined
 let angles = { az: 0, el: 0 }
 let sceneryKind = SCENERY_KINDS.find((kind) => kind === params.get('bg'))
+const RATIOS = ['16:9', '4:3', '1:1', '3:4'] as const
+let ratio = RATIOS.find((r) => r === params.get('ratio'))
+// 縦横比を決めたときに保存する画像の、長い辺の画素数。画面の大きさによらず同じ画像になる。
+const SAVE_LONG_SIDE = 1920
+
+const ratioValue = (r: (typeof RATIOS)[number]) => {
+  const [w, h] = r.split(':').map(Number)
+  return w / h
+}
 
 function render() {
   renderer.render(scene, camera)
 }
 
 function resize() {
-  const { clientWidth: w, clientHeight: h } = canvas.parentElement!
+  const parent = canvas.parentElement!
+  let w = parent.clientWidth
+  let h = parent.clientHeight
   if (w === 0 || h === 0) return
+  // 縦横比を決めたときは、その比の枠を真ん中に置き、余りは帯にする（index.html）。
+  if (ratio) {
+    const r = ratioValue(ratio)
+    if (w / h > r) w = Math.round(h * r)
+    else h = Math.round(w / r)
+    canvas.style.width = `${w}px`
+    canvas.style.height = `${h}px`
+  } else {
+    canvas.style.width = ''
+    canvas.style.height = ''
+  }
+  document.body.dataset.ratio = ratio ?? ''
+  for (const button of ratioButtons) button.setAttribute('aria-pressed', String((button.dataset.ratio || undefined) === ratio))
   renderer.setSize(w, h, false)
   const aspectChanged = Math.abs(camera.aspect - w / h) > 0.01
   camera.aspect = w / h
@@ -301,6 +327,7 @@ function syncUrl() {
   next.set('az', String(Math.round(angles.az)))
   next.set('el', String(Math.round(angles.el)))
   if (sceneryKind) next.set('bg', sceneryKind)
+  if (ratio) next.set('ratio', ratio)
   if (params.get('view')) next.set('view', params.get('view')!)
   history.replaceState(null, '', `#${next}`)
 }
@@ -500,9 +527,8 @@ const isOpened = (item: Item) => item === opened
  */
 function savePng() {
   if (!selected) return
-  render()
   const name = `${selected.loaded.file.replace(/\.(yaml|yml|json)$/, '')}.png`
-  const blob = dataUrlToBlob(canvas.toDataURL('image/png'))
+  const blob = dataUrlToBlob(capture())
   const file = new File([blob], name, { type: 'image/png' })
 
   const touch = matchMedia('(pointer: coarse)').matches
@@ -514,6 +540,27 @@ function savePng() {
   } else {
     download(blob, name)
   }
+}
+
+// 縦横比を決めていれば、その比の決まった大きさで描き直して撮る。決めていなければ、見えているとおりに撮る。
+function capture(): string {
+  if (!ratio) {
+    render()
+    return canvas.toDataURL('image/png')
+  }
+  const r = ratioValue(ratio)
+  const w = r >= 1 ? SAVE_LONG_SIDE : Math.round(SAVE_LONG_SIDE * r)
+  const h = r >= 1 ? Math.round(SAVE_LONG_SIDE / r) : SAVE_LONG_SIDE
+  const size = renderer.getSize(new THREE.Vector2())
+  const pixelRatio = renderer.getPixelRatio()
+  renderer.setPixelRatio(1)
+  renderer.setSize(w, h, false)
+  render()
+  const url = canvas.toDataURL('image/png')
+  renderer.setPixelRatio(pixelRatio)
+  renderer.setSize(size.x, size.y, false)
+  render()
+  return url
 }
 
 function download(blob: Blob, name: string) {
@@ -563,6 +610,14 @@ for (const button of sceneButtons) {
     applyScenery()
     syncUrl()
     render()
+  })
+}
+// 縦横比のボタン。data-ratio が空なら画面いっぱい。
+for (const button of ratioButtons) {
+  button.addEventListener('click', () => {
+    ratio = RATIOS.find((r) => r === button.dataset.ratio)
+    resize()
+    syncUrl()
   })
 }
 for (const tab of tabButtons) tab.addEventListener('click', () => setTab(tab.dataset.tab as Item['kind']))
