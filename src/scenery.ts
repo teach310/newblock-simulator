@@ -26,20 +26,20 @@ const LOOKS: Record<SceneryKind, Look> = {
   meadow: {
     top: '#3f93e6',
     horizon: '#d4ecff',
-    hemi: { sky: '#ffffff', ground: '#8aa070', intensity: 1.5 },
-    sun: { color: '#fff4dc', intensity: 1.7 },
+    hemi: { sky: '#ffffff', ground: '#b0c49a', intensity: 2.8 },
+    sun: { color: '#fff4dc', intensity: 1.1 },
   },
   beach: {
     top: '#2286e0',
     horizon: '#e2f5ff',
-    hemi: { sky: '#ffffff', ground: '#c8b88e', intensity: 1.6 },
-    sun: { color: '#fffaf0', intensity: 1.7 },
+    hemi: { sky: '#ffffff', ground: '#ddd0ae', intensity: 3 },
+    sun: { color: '#fffaf0', intensity: 1.1 },
   },
   night: {
     top: '#081233',
     horizon: '#3a3d7a',
-    hemi: { sky: '#c4d0ff', ground: '#2a3050', intensity: 1.15 },
-    sun: { color: '#dde4ff', intensity: 1.35 },
+    hemi: { sky: '#c4d0ff', ground: '#4a5070', intensity: 2.1 },
+    sun: { color: '#dde4ff', intensity: 0.85 },
   },
 }
 
