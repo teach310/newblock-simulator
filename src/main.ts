@@ -39,13 +39,17 @@ renderer.setPixelRatio(window.devicePixelRatio)
 const scene = new THREE.Scene()
 const STAGE_COLOR = new THREE.Color('#f2f6fd')
 scene.background = STAGE_COLOR
-const hemi = new THREE.HemisphereLight('#ffffff', '#9aa0a8', 1.6)
+// 下からの照り返しも明るめにして、横や下を向いた面が暗く沈まないようにする。
+const HEMI = { ground: '#b4bac4', intensity: 2 }
+const hemi = new THREE.HemisphereLight('#ffffff', HEMI.ground, HEMI.intensity)
 scene.add(hemi)
 // 光はカメラについて回るので、どの角度から見ても手前の面が明るい。
 const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 500)
 const sun = new THREE.DirectionalLight('#ffffff', 1.6)
 sun.position.set(0.4, 0.8, 1)
-camera.add(sun)
+// 光の向かう先もカメラにつける。原点（最初のパーツ）に向けると、大きな作品では中心から外れて見える面が影になる。
+sun.target.position.set(0, 0, -1)
+camera.add(sun, sun.target)
 scene.add(camera)
 
 const controls = new OrbitControls(camera, canvas)
@@ -169,8 +173,8 @@ function applyScenery() {
   scene.background = scenery ? null : STAGE_COLOR
   scene.fog = scenery?.fog ?? null
   hemi.color.set(scenery?.hemi.sky ?? '#ffffff')
-  hemi.groundColor.set(scenery?.hemi.ground ?? '#9aa0a8')
-  hemi.intensity = scenery?.hemi.intensity ?? 1.6
+  hemi.groundColor.set(scenery?.hemi.ground ?? HEMI.ground)
+  hemi.intensity = scenery?.hemi.intensity ?? HEMI.intensity
   sun.color.set(scenery?.sun.color ?? '#ffffff')
   sun.intensity = scenery?.sun.intensity ?? 1.6
   sceneryRadius = scenery?.radius ?? 0
