@@ -87,7 +87,20 @@ const ratioValue = (r: (typeof RATIOS)[number]) => {
 }
 
 function render() {
+  fadeEdges()
   renderer.render(scene, camera)
+}
+
+/**
+ * 稜線は画面上でいつも1画素の太さなので、大きな作品を引いて見ると1マスが小さくなり、線ばかりで暗く見える。
+ * 1マスが画面で何画素に映るかで、稜線を薄くする。
+ */
+function fadeEdges() {
+  const distance = camera.position.distanceTo(controls.target)
+  const height = renderer.getDrawingBufferSize(new THREE.Vector2()).y
+  const unitPixels = height / (2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))
+  const t = THREE.MathUtils.smoothstep(unitPixels, 3, 14)
+  edgeMaterial.opacity = batchEdgeMaterial.opacity = 0.35 * (0.15 + 0.85 * t)
 }
 
 function resize() {
