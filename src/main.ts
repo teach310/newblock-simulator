@@ -40,17 +40,18 @@ const scene = new THREE.Scene()
 const STAGE_COLOR = new THREE.Color('#f2f6fd')
 scene.background = STAGE_COLOR
 // 下からの照り返しも明るめにして、横や下を向いた面が暗く沈まないようにする。
-const HEMI = { ground: '#b4bac4', intensity: 2 }
+const HEMI = { ground: '#dde0e6', intensity: 3 }
 const hemi = new THREE.HemisphereLight('#ffffff', HEMI.ground, HEMI.intensity)
 scene.add(hemi)
 // 主な光は真上寄りから固定で当てる。上の面はどこから見ても明るい。
 // カメラについて回る光にすると、光の来る側から見たときと反対側から見たときで、同じ面の明るさが変わってしまう。
 const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 500)
-const sun = new THREE.DirectionalLight('#ffffff', 1.6)
-sun.position.set(0.3, 1, 0.4)
+const SUN_INTENSITY = 1.1
+const sun = new THREE.DirectionalLight('#ffffff', SUN_INTENSITY)
+sun.position.set(0.2, 1, 0.3)
 scene.add(sun)
 // 見ている側の面が沈まないよう、カメラの方向から弱い光を足す。
-const FILL_INTENSITY = 0.9
+const FILL_INTENSITY = 0.6
 const fill = new THREE.DirectionalLight('#ffffff', FILL_INTENSITY)
 fill.target.position.set(0, 0, -1)
 camera.add(fill, fill.target)
@@ -180,9 +181,9 @@ function applyScenery() {
   hemi.groundColor.set(scenery?.hemi.ground ?? HEMI.ground)
   hemi.intensity = scenery?.hemi.intensity ?? HEMI.intensity
   sun.color.set(scenery?.sun.color ?? '#ffffff')
-  sun.intensity = scenery?.sun.intensity ?? 1.6
+  sun.intensity = scenery?.sun.intensity ?? SUN_INTENSITY
   fill.color.set(sun.color)
-  fill.intensity = (FILL_INTENSITY * sun.intensity) / 1.6
+  fill.intensity = (FILL_INTENSITY * sun.intensity) / SUN_INTENSITY
   sceneryRadius = scenery?.radius ?? 0
   updateClip()
 
