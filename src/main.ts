@@ -43,13 +43,17 @@ scene.background = STAGE_COLOR
 const HEMI = { ground: '#b4bac4', intensity: 2 }
 const hemi = new THREE.HemisphereLight('#ffffff', HEMI.ground, HEMI.intensity)
 scene.add(hemi)
-// 光はカメラについて回るので、どの角度から見ても手前の面が明るい。
+// 主な光は真上寄りから固定で当てる。上の面はどこから見ても明るい。
+// カメラについて回る光にすると、光の来る側から見たときと反対側から見たときで、同じ面の明るさが変わってしまう。
 const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 500)
 const sun = new THREE.DirectionalLight('#ffffff', 1.6)
-sun.position.set(0.4, 0.8, 1)
-// 光の向かう先もカメラにつける。原点（最初のパーツ）に向けると、大きな作品では中心から外れて見える面が影になる。
-sun.target.position.set(0, 0, -1)
-camera.add(sun, sun.target)
+sun.position.set(0.3, 1, 0.4)
+scene.add(sun)
+// 見ている側の面が沈まないよう、カメラの方向から弱い光を足す。
+const FILL_INTENSITY = 0.9
+const fill = new THREE.DirectionalLight('#ffffff', FILL_INTENSITY)
+fill.target.position.set(0, 0, -1)
+camera.add(fill, fill.target)
 scene.add(camera)
 
 const controls = new OrbitControls(camera, canvas)
@@ -177,6 +181,8 @@ function applyScenery() {
   hemi.intensity = scenery?.hemi.intensity ?? HEMI.intensity
   sun.color.set(scenery?.sun.color ?? '#ffffff')
   sun.intensity = scenery?.sun.intensity ?? 1.6
+  fill.color.set(sun.color)
+  fill.intensity = (FILL_INTENSITY * sun.intensity) / 1.6
   sceneryRadius = scenery?.radius ?? 0
   updateClip()
 
