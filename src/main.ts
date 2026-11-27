@@ -32,6 +32,8 @@ const tabButtons = [...document.querySelectorAll<HTMLButtonElement>('.tabs butto
 const scenesEl = document.querySelector<HTMLElement>('#scenes')!
 const sceneButtons = [...scenesEl.querySelectorAll<HTMLButtonElement>('button')]
 const ratioButtons = [...document.querySelectorAll<HTMLButtonElement>('#ratios button')]
+const sheetOpenButton = document.querySelector<HTMLButtonElement>('#sheet-open')!
+const sheetEl = document.querySelector<HTMLDialogElement>('#sheet')!
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
 renderer.setPixelRatio(window.devicePixelRatio)
@@ -472,8 +474,10 @@ function renderInfo() {
   swatchesEl.replaceChildren()
   errorsEl.replaceChildren()
   problemsEl.hidden = true
+  sheetOpenButton.hidden = true
   if (!selected) return
   nameEl.textContent = itemName(selected)
+  sheetOpenButton.hidden = selected.kind !== 'model' || selected.loaded.placed.length === 0
 
   if (selected.kind === 'part' && selected.loaded.part) {
     for (const code of selected.loaded.part.colors ?? []) {
@@ -504,6 +508,52 @@ function renderInfo() {
   problemCountEl.textContent = [errors.length > 0 && `問題 ${errors.length}件`, notes.length > 0 && `注意 ${notes.length}件`]
     .filter(Boolean)
     .join('・')
+}
+
+/** 作品に使うパーツの表を開く。パーツは番号順、色は多い順。絵はいちばん多い色で描く。 */
+function openSheet(model: LoadedModel, name: string) {
+  const byPart = new Map<string, { part: Part; colors: Map<string, number> }>()
+  for (const { part, color } of model.placed) {
+    const entry = byPart.get(part.number) ?? { part, colors: new Map() }
+    entry.colors.set(color, (entry.colors.get(color) ?? 0) + 1)
+    byPart.set(part.number, entry)
+  }
+  const entries = [...byPart.values()].sort((a, b) => Number(a.part.number) - Number(b.part.number))
+
+  const itemsEl = sheetEl.querySelector('#sheet-items')!
+  itemsEl.replaceChildren()
+  for (const { part, colors } of entries) {
+    const sorted = [...colors].sort((a, b) => b[1] - a[1])
+    const article = document.createElement('article')
+    article.className = 'sheet-item'
+    const heading = document.createElement('h3')
+    heading.textContent = `No.${part.number.replace(/^0(?=\d\d)/, '')}`
+    const body = document.createElement('div')
+    const image = document.createElement('img')
+    image.src = thumbnail(part, sorted[0][0])
+    image.alt = `${Number(part.number)}番`
+    const list = document.createElement('ul')
+    for (const [code, count] of sorted) {
+      const li = document.createElement('li')
+      const dot = document.createElement('i')
+      dot.style.background = common.colors[code]?.hex ?? '#999999'
+      li.append(dot, `${common.colors[code]?.name ?? code} ×${count}`)
+      list.append(li)
+    }
+    body.append(image, list)
+    article.append(heading, body)
+    itemsEl.append(article)
+  }
+  sheetEl.querySelector('#sheet-title')!.textContent = `${name}のパーツ`
+  const total = sheetEl.querySelector('#sheet-total')!
+  const kinds = document.createElement('span')
+  kinds.textContent = `${entries.length}種類`
+  const sum = document.createElement('span')
+  const count = document.createElement('b')
+  count.textContent = String(model.placed.length)
+  sum.append('計', count, '個')
+  total.replaceChildren(kinds, sum)
+  sheetEl.showModal()
 }
 
 /** 渡されたモデルを一覧の先頭に加えて表示する。 */
@@ -617,6 +667,15 @@ async function decodeText(encoded: string): Promise<string> {
 }
 
 document.querySelector('#save')!.addEventListener('click', savePng)
+sheetOpenButton.addEventListener('click', () => {
+  if (selected?.kind === 'model') openSheet(selected.loaded, itemName(selected))
+})
+document.querySelector('#sheet-close')!.addEventListener('click', () => sheetEl.close())
+// 表の外（暗い背景）を押しても閉じる。
+sheetEl.addEventListener('click', (e) => {
+  const r = sheetEl.getBoundingClientRect()
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) sheetEl.close()
+})
 
 // 向きのボタン（ななめ・正面・横・上）。
 for (const button of document.querySelectorAll<HTMLButtonElement>('.presets button')) {
