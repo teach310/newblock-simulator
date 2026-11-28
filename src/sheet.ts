@@ -63,18 +63,18 @@ export async function drawSheet(
   canvas.width = WIDTH
   canvas.height = Math.ceil(height)
   const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = '#ffffff'
+  ctx.fillStyle = STAGE
   ctx.fillRect(0, 0, canvas.width, canvas.height)
 
   ctx.textBaseline = 'middle'
 
-  // パーツの札。左に絵、右に色と個数。どちらも札の高さの真ん中にそろえる。
+  // パーツの札（うっすら黄色の地に白い札）。左に絵、右に色と個数。どちらも札の高さの真ん中にそろえる。
   let y = PAD
   rows.forEach((row, r) => {
     row.forEach((entry, c) => {
       const x = gridX + c * (tileW + GAP)
       const h = rowHeights[r]
-      roundRect(ctx, x, y, tileW, h, 20, STAGE)
+      roundRect(ctx, x, y, tileW, h, 20, '#ffffff')
       const image = images[entries.indexOf(entry)]
       ctx.drawImage(image, x + INSET, y + (h - TILE_IMAGE) / 2, TILE_IMAGE, TILE_IMAGE)
 
