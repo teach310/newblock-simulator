@@ -731,16 +731,15 @@
         text-decoration: none;
       }
       /*
-       * すりガラス。3D の上に浮かぶ札・メニュー・窓は、後ろをぼかして透かし、上の縁に光を入れる。
+       * すりガラス。3D の上に浮かぶ札とメニューは、後ろをぼかして透かし、上の縁に光を入れる。
        * ぼかしが使えないブラウザでは、ほぼ白の地になる。
+       * 窓（作るの案内・パーツ表）は、ほかを押せない間なので透かさず白く塗り、後ろを暗くぼかす。
        */
       #toolbar,
       #more,
       #more-menu,
       #load-menu,
-      #problems,
-      #sheet,
-      #make-guide {
+      #problems {
         background: rgb(255 255 255 / 0.9);
         box-shadow:
           inset 0 1px 0 rgb(255 255 255 / 0.9),
@@ -752,21 +751,19 @@
         #more,
         #more-menu,
         #load-menu,
-        #problems,
-        #sheet,
-        #make-guide {
+        #problems {
           background: rgb(255 255 255 / 0.6);
           -webkit-backdrop-filter: blur(18px) saturate(1.4);
           backdrop-filter: blur(18px) saturate(1.4);
         }
         #sheet::backdrop,
         #make-guide::backdrop {
-          background: rgb(29 42 68 / 0.25);
+          background: rgb(29 42 68 / 0.4);
           -webkit-backdrop-filter: blur(8px);
           backdrop-filter: blur(8px);
         }
       }
-      /* すりガラスの上の白いボタンは、白く塗りつぶさず半透明にして地になじませる。 */
+      /* 窓とすりガラスの上の白いボタンは、白く塗りつぶさず半透明にして地になじませる。 */
       :is(#more-menu, dialog) .key.raised:not(.yellow) {
         background: rgb(255 255 255 / 0.55);
         box-shadow:
