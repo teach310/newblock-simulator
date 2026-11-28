@@ -52,7 +52,7 @@ export async function drawSheet(
   const imageH = tileW * 0.52
   const fontSize = Math.min(34, tileW * 0.14)
   // 何がいくつ要るかを読むための表なので、個数をいちばん大きく出す。
-  const countSize = Math.min(64, tileW * 0.2)
+  const countSize = Math.min(72, tileW * 0.22)
   const lineH = countSize * 1.2
   const tileH = (e: SheetEntry) => 16 + imageH + e.colors.length * lineH + 20
   const rows: SheetEntry[][] = []
@@ -105,33 +105,16 @@ export async function drawSheet(
       ctx.fillStyle = INK
       ctx.fillText(label, x + 24, y + 12 + labelSize * 0.72)
 
-      // 1行に1色。左に色の丸と名前、右に大きく個数。
+      // 1行に1色。色の丸と大きな個数を、札の真ん中にそろえて並べる。
+      ctx.font = `900 ${countSize}px ${FONT}`
+      const dot = countSize * 0.36
+      const countW = Math.max(...entry.colors.map(([, n]) => ctx.measureText(`×${n}`).width))
+      const left = x + (tileW - (dot * 2 + 14 + countW)) / 2
       entry.colors.forEach(([code, count], i) => {
-        const color = common.colors[code]
         const ly = y + 16 + imageH + lineH * (i + 0.5)
-        const dot = fontSize * 0.4
-        ctx.beginPath()
-        ctx.arc(x + 20 + dot, ly, dot, 0, Math.PI * 2)
-        ctx.fillStyle = color?.hex ?? '#999999'
-        ctx.fill()
-        ctx.lineWidth = 2.5
-        ctx.strokeStyle = INK
-        ctx.stroke()
+        colorDot(ctx, left + dot, ly, dot, code)
         ctx.fillStyle = INK
-        ctx.font = `900 ${countSize}px ${FONT}`
-        ctx.textAlign = 'right'
-        const countText = `×${count}`
-        const countX = x + tileW - 18
-        ctx.fillText(countText, countX, ly + 2)
-        const countW = ctx.measureText(countText).width
-        ctx.textAlign = 'left'
-        // 長い色の名前は、個数とぶつからないよう字を小さくして収める。
-        const name = color?.name ?? code
-        const textX = x + 20 + dot * 2 + 10
-        ctx.font = `700 ${fontSize}px ${FONT}`
-        const room = countX - countW - 10 - textX
-        ctx.font = `700 ${fontSize * Math.min(1, room / ctx.measureText(name).width)}px ${FONT}`
-        ctx.fillText(name, textX, ly + 1)
+        ctx.fillText(`×${count}`, left + dot * 2 + 14, ly + 2)
       })
     })
     y += rowHeights[r] + GAP
@@ -142,6 +125,30 @@ export async function drawSheet(
   ctx.textAlign = 'right'
   ctx.fillText('ニューブロック シミュレーター', WIDTH - PAD, canvas.height - 40)
   return canvas
+}
+
+/** 色の丸。透明な色は薄く塗り、光の筋を入れて、同じ系統の不透明な色と見分けられるようにする。 */
+function colorDot(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, code: string) {
+  const color = common.colors[code]
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.fillStyle = color?.hex ?? '#999999'
+  ctx.globalAlpha = color?.clear ? 0.5 : 1
+  ctx.fill()
+  ctx.globalAlpha = 1
+  if (color?.clear) {
+    ctx.beginPath()
+    ctx.arc(cx, cy, r * 0.6, Math.PI * 1.05, Math.PI * 1.45)
+    ctx.lineWidth = r * 0.22
+    ctx.lineCap = 'round'
+    ctx.strokeStyle = '#ffffff'
+    ctx.stroke()
+  }
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.lineWidth = 3
+  ctx.strokeStyle = INK
+  ctx.stroke()
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
