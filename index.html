@@ -27,7 +27,7 @@
         /* 枠線の代わりに面の色の差で区切る。ボタンの地と、浮かせる札の影。 */
         --key: #f3e3ae;
         --key-hover: #ecd590;
-        --key-text: #1652b8;
+        --key-text: #7a5212;
         --tile: #f7eecf;
         --float: 0 4px 16px rgb(29 42 68 / 0.16);
         --tooth: 14px;
@@ -706,7 +706,7 @@
       }
       .prompts button.copied span::after {
         content: '」コピーしました';
-        color: var(--blue);
+        color: var(--key-text);
         font-weight: 700;
       }
       #report {
@@ -731,7 +731,7 @@
           border-right: 0;
           padding-bottom: env(safe-area-inset-bottom);
         }
-        /* 作品とパーツの切り替え。地の溝の上で、選んでいる側を青く塗る。 */
+        /* 作品とパーツの切り替え。地の溝の上で、選んでいる側を黄色く塗る（一覧で選んでいる作品と同じ）。 */
         .tabs {
           display: grid;
           grid-template-columns: 1fr 1fr;
@@ -751,8 +751,8 @@
           cursor: pointer;
         }
         .tabs button[aria-selected='true'] {
-          background: var(--blue);
-          color: #fff;
+          background: var(--yellow);
+          color: var(--ink);
         }
         #list {
           flex: none;
