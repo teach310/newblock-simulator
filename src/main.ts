@@ -430,9 +430,10 @@ function renderList() {
     sectionEl.append(heading, group)
     listEl.append(sectionEl)
 
-    for (const item of items.filter((i) => i.kind === kind && !isHidden(i))) {
+    for (const [index, item] of items.filter((i) => i.kind === kind && !isHidden(i)).entries()) {
       const button = document.createElement('button')
       button.type = 'button'
+      button.style.setProperty('--i', String(index))
       button.className = item === selected ? 'selected' : ''
       if (item.kind === 'part') {
         // パーツは小さい絵の札。色は、そのパーツにある色から、隣と変わるように番号で選ぶ。
@@ -744,7 +745,19 @@ for (const button of ratioButtons) {
     syncUrl()
   })
 }
-for (const tab of tabButtons) tab.addEventListener('click', () => setTab(tab.dataset.tab as Item['kind']))
+for (const tab of tabButtons) {
+  tab.addEventListener('click', () => {
+    const kind = tab.dataset.tab as Item['kind']
+    if (document.body.dataset.tab === kind) return
+    setTab(kind)
+    // 切り替えた先の一覧を、先頭から1つずつ流れるように出す（index.html の .enter）。
+    const sectionEl = listEl.querySelector<HTMLElement>(`section[data-kind='${kind}']`)
+    if (!sectionEl) return
+    sectionEl.classList.remove('enter')
+    void sectionEl.offsetWidth
+    sectionEl.classList.add('enter')
+  })
+}
 
 // 作る: AI アプリにつなぐ案内を開く。頼み方の例は押すとコピーする。
 const makeGuide = document.querySelector<HTMLDialogElement>('#make-guide')!

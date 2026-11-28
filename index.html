@@ -105,6 +105,12 @@
           transform: scale(0.94) translateY(-4px);
         }
       }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+      }
       @keyframes fade {
         from {
           opacity: 0;
@@ -812,7 +818,12 @@
           width: calc(50% - 6px);
           border-radius: 9px;
           background: var(--yellow);
-          transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.2, 1);
+          transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.2, 1);
+        }
+        /* 切り替えた先の一覧は、先頭から1つずつ下からふわっと出す。遅れは20個目で頭打ちにする。 */
+        #list section.enter button {
+          animation: rise 0.4s ease-out backwards;
+          animation-delay: calc(min(var(--i), 20) * 40ms);
         }
         body[data-tab='part'] .tabs::before {
           transform: translateX(calc(100% + 4px));
