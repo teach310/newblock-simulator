@@ -420,17 +420,71 @@
       #corner > * {
         pointer-events: auto;
       }
-      /* 背景の風景。ボタンの絵がそのまま風景の見本になっている。 */
-      #scenes {
-        box-shadow: var(--float);
+      .corner-row {
         display: flex;
+        align-items: flex-start;
         gap: 8px;
-        padding: 7px 10px;
+      }
+      /* メニュー（パーツ表・背景）。押すと右上の下に開く。 */
+      .more {
+        position: relative;
+      }
+      .more[hidden],
+      #more-menu[hidden],
+      #sheet-open[hidden] {
+        display: none;
+      }
+      #more {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        padding: 0;
+        border: 0;
         border-radius: 14px;
         background: var(--panel);
+        box-shadow: var(--float);
+        cursor: pointer;
       }
-      #scenes[hidden] {
-        display: none;
+      #more svg {
+        width: 20px;
+        height: 20px;
+        fill: var(--key-text);
+      }
+      #more-menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        display: grid;
+        gap: 6px;
+        width: max-content;
+        padding: 8px;
+        border-radius: 14px;
+        background: var(--panel);
+        box-shadow: var(--float);
+      }
+      #sheet-open {
+        padding: 8px 12px;
+        border: 0;
+        border-radius: 10px;
+        background: none;
+        font-weight: 700;
+        text-align: left;
+        cursor: pointer;
+      }
+      #sheet-open:hover {
+        background: var(--stage);
+      }
+      /* 背景の風景。ボタンの絵がそのまま風景の見本になっている。 */
+      #scenes {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px 6px;
+      }
+      #scenes b {
+        margin-right: 4px;
+        font-weight: 700;
       }
       #scenes button {
         width: 30px;
@@ -538,13 +592,6 @@
       }
       #errors li.note {
         color: var(--sub);
-      }
-      #label .key {
-        padding: 3px 12px;
-        font-size: 14px;
-      }
-      #label .key[hidden] {
-        display: none;
       }
 
       /* パーツ表。描いた画像をそのまま、画面に収まる大きさで見せる。 */
@@ -853,21 +900,32 @@
         <div id="label">
           <span id="name"></span>
           <div id="swatches"></div>
-          <button id="sheet-open" class="key" type="button" hidden>パーツ表</button>
         </div>
         <div id="corner">
-          <div id="scenes" role="group" aria-label="背景" hidden>
-            <button type="button" data-bg="" title="なし" aria-label="なし"></button>
-            <button type="button" data-bg="meadow" title="草原" aria-label="草原"></button>
-            <button type="button" data-bg="beach" title="海辺" aria-label="海辺"></button>
-            <button type="button" data-bg="night" title="夜" aria-label="夜"></button>
-          </div>
-          <div id="ratios" role="group" aria-label="縦横比">
-            <button type="button" data-ratio="" title="画面いっぱい" aria-label="画面いっぱい"><i></i></button>
-            <button type="button" data-ratio="16:9" title="横長" aria-label="横長"><i></i></button>
-            <button type="button" data-ratio="4:3" title="やや横長" aria-label="やや横長"><i></i></button>
-            <button type="button" data-ratio="1:1" title="正方形" aria-label="正方形"><i></i></button>
-            <button type="button" data-ratio="3:4" title="縦長" aria-label="縦長"><i></i></button>
+          <div class="corner-row">
+            <div id="ratios" role="group" aria-label="縦横比">
+              <button type="button" data-ratio="" title="画面いっぱい" aria-label="画面いっぱい"><i></i></button>
+              <button type="button" data-ratio="16:9" title="横長" aria-label="横長"><i></i></button>
+              <button type="button" data-ratio="4:3" title="やや横長" aria-label="やや横長"><i></i></button>
+              <button type="button" data-ratio="1:1" title="正方形" aria-label="正方形"><i></i></button>
+              <button type="button" data-ratio="3:4" title="縦長" aria-label="縦長"><i></i></button>
+            </div>
+            <!-- あまり切り替えないもの（パーツ表・背景）はメニューにしまう。作品のときだけ出す。 -->
+            <div class="more" hidden>
+              <button id="more" type="button" aria-label="メニュー" aria-haspopup="true" aria-expanded="false" aria-controls="more-menu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+              </button>
+              <div id="more-menu" hidden>
+                <button id="sheet-open" type="button" hidden>パーツ表</button>
+                <div id="scenes" role="group" aria-label="背景">
+                  <b>背景</b>
+                  <button type="button" data-bg="" title="なし" aria-label="なし"></button>
+                  <button type="button" data-bg="meadow" title="草原" aria-label="草原"></button>
+                  <button type="button" data-bg="beach" title="海辺" aria-label="海辺"></button>
+                  <button type="button" data-bg="night" title="夜" aria-label="夜"></button>
+                </div>
+              </div>
+            </div>
           </div>
           <details id="problems" hidden>
             <summary><span class="flag"></span><span id="problem-count"></span></summary>

@@ -34,6 +34,7 @@ const scenesEl = document.querySelector<HTMLElement>('#scenes')!
 const sceneButtons = [...scenesEl.querySelectorAll<HTMLButtonElement>('button')]
 const ratioButtons = [...document.querySelectorAll<HTMLButtonElement>('#ratios button')]
 const sheetOpenButton = document.querySelector<HTMLButtonElement>('#sheet-open')!
+const moreEl = document.querySelector<HTMLElement>('.more')!
 const sheetEl = document.querySelector<HTMLDialogElement>('#sheet')!
 const sheetImage = document.querySelector<HTMLImageElement>('#sheet-image')!
 let sheetFile = ''
@@ -192,7 +193,7 @@ function applyScenery() {
   sceneryRadius = scenery?.radius ?? 0
   updateClip()
 
-  scenesEl.hidden = selected?.kind !== 'model'
+  moreEl.hidden = selected?.kind !== 'model'
   for (const button of sceneButtons) button.setAttribute('aria-pressed', String((button.dataset.bg || undefined) === sceneryKind))
 }
 
@@ -694,7 +695,6 @@ for (const button of ratioButtons) {
 }
 for (const tab of tabButtons) tab.addEventListener('click', () => setTab(tab.dataset.tab as Item['kind']))
 
-// 読み込むボタン。押すと選択肢を出し、選ぶか外を押すと閉じる。
 // 作る: AI アプリにつなぐ案内を開く。頼み方の例は押すとコピーする。
 const makeGuide = document.querySelector<HTMLDialogElement>('#make-guide')!
 document.querySelector('#make')!.addEventListener('click', () => makeGuide.showModal())
@@ -707,20 +707,33 @@ for (const button of makeGuide.querySelectorAll<HTMLButtonElement>('.prompts but
   })
 }
 
-const loadButton = document.querySelector<HTMLButtonElement>('#load')!
-const loadMenu = document.querySelector<HTMLElement>('#load-menu')!
-const setMenu = (open: boolean) => {
-  loadMenu.hidden = !open
-  loadButton.setAttribute('aria-expanded', String(open))
+// 読み込むボタンとメニュー。押すと選択肢を出し、外を押すと閉じる。
+// 読み込むは選べば閉じる。メニューの背景は見比べられるよう、選んでも開いたままにする。
+const menus = [
+  { button: document.querySelector<HTMLButtonElement>('#load')!, panel: document.querySelector<HTMLElement>('#load-menu')! },
+  { button: document.querySelector<HTMLButtonElement>('#more')!, panel: document.querySelector<HTMLElement>('#more-menu')! },
+]
+const setMenu = (menu: (typeof menus)[number], open: boolean) => {
+  menu.panel.hidden = !open
+  menu.button.setAttribute('aria-expanded', String(open))
 }
-loadButton.addEventListener('click', (e) => {
-  e.stopPropagation()
-  setMenu(loadMenu.hidden)
-})
-loadMenu.addEventListener('click', () => setMenu(false))
-document.addEventListener('click', () => setMenu(false))
+const closeMenus = () => {
+  for (const menu of menus) setMenu(menu, false)
+}
+for (const menu of menus) {
+  menu.button.addEventListener('click', (e) => {
+    e.stopPropagation()
+    const open = menu.panel.hidden
+    closeMenus()
+    setMenu(menu, open)
+  })
+}
+menus[0].panel.addEventListener('click', closeMenus)
+menus[1].panel.addEventListener('click', (e) => e.stopPropagation())
+sheetOpenButton.addEventListener('click', closeMenus)
+document.addEventListener('click', closeMenus)
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') setMenu(false)
+  if (e.key === 'Escape') closeMenus()
 })
 
 const fileInput = document.querySelector<HTMLInputElement>('#file')!
