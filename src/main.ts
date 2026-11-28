@@ -63,24 +63,14 @@ camera.add(fill, fill.target)
 scene.add(camera)
 
 const controls = new OrbitControls(camera, canvas)
-// 指を離したあとも少し回り続けて、なめらかに止まる。止まったときに角度を URL に書く。
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
-controls.enableDamping = !reducedMotion
 controls.addEventListener('change', render)
+// 手で回し始めたら、向きのボタンで回している途中でも止める。
 controls.addEventListener('start', () => (tween = undefined))
-let moving = false
-function tick() {
-  requestAnimationFrame(tick)
-  if (tween) return stepTween()
-  const changed = controls.update()
-  if (changed) moving = true
-  else if (moving) {
-    moving = false
-    readAngles()
-    syncUrl()
-  }
-}
-requestAnimationFrame(tick)
+controls.addEventListener('end', () => {
+  readAngles()
+  syncUrl()
+})
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // 選択中のパーツやモデルの表示物をまとめて入れ替える。
 const stage = new THREE.Group()
@@ -368,6 +358,7 @@ function turnTo(to: { az: number; el: number }) {
     from: { ...angles, target: controls.target.clone(), distance: camera.position.distanceTo(controls.target) },
     to: { az, el: to.el },
   }
+  requestAnimationFrame(stepTween)
 }
 
 function stepTween() {
@@ -380,11 +371,13 @@ function stepTween() {
   controls.target.lerpVectors(from.target, f.center, e)
   placeCamera(from.distance + (f.distance - from.distance) * e)
   render()
-  if (t === 1) {
-    tween = undefined
-    angles = { az: ((to.az % 360) + 360) % 360, el: to.el }
-    syncUrl()
+  if (t < 1) {
+    requestAnimationFrame(stepTween)
+    return
   }
+  tween = undefined
+  angles = { az: ((to.az % 360) + 360) % 360, el: to.el }
+  syncUrl()
 }
 
 /**
