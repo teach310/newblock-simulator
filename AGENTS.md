@@ -24,7 +24,11 @@ main にマージすると Cloudflare Workers の GitHub 連携で自動で公�
 - `view=image`: 3D だけを表示。`view=report`: 検証結果のテキストだけを `<pre id="report">` に出す。
 - iframe に埋め込まれたとき（Notion など）は、見出しと一覧と画像の保存を出さず、3D と操作ボタンだけにする。
 - 外部の AI 向けの説明は `/llms.txt`。`scripts/llms.ts` がパーツ DB から `public/llms.txt` を生成する（コミットしない）。
-  モデルの形式や URL の項目を変えたら、このスクリプトの文面も直す。
+  モデルの形式とパーツ一覧の文面は `src/spec.ts`。モデルの形式や URL の項目を変えたら、これらの文面も直す。
+- `/mcp` は MCP サーバー（`worker/index.ts`）。スキル newblock-design を配るだけで、計算はしない（Skills over MCP）。
+  配るスキルは `npm run skill` が `dist-skill/` に作る（コミットしない）。`SKILL.md` は `.claude/skills/newblock-design/SKILL.md` の
+  「## 道具」の節を `skill/tools-mcp.md` に差し替えたもの。検証プログラム `scripts/newblock.mjs` は `skill/newblock.ts` を
+  パーツのデータごと1ファイルにまとめたもので、AI が自分の環境の Node で動かす。
 
 ## パーツ DB（`parts/`）
 

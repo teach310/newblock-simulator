@@ -20,6 +20,8 @@
   },
   "include": [
     "src",
-    "scripts"
+    "scripts",
+    "skill",
+    "worker"
   ]
 }
