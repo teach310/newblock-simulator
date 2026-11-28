@@ -140,6 +140,27 @@
       .key.yellow:hover {
         background: #f5c800;
       }
+      /*
+       * ボタンの使い分け。押すと何かが起きるもの（開く・保存する・閉じる）は影で浮かせ、
+       * 向きや背景のように今の状態を選ぶものは地の色だけの平らなボタンにする。
+       */
+      .key.raised {
+        box-shadow: 0 2px 6px rgb(29 42 68 / 0.2);
+        transition:
+          background-color 0.15s,
+          box-shadow 0.15s,
+          transform 0.12s;
+      }
+      .key.raised:not(.yellow) {
+        background: #fff;
+      }
+      .key.raised:not(.yellow):hover {
+        background: #fff;
+        box-shadow: 0 4px 12px rgb(29 42 68 / 0.24);
+      }
+      .key.raised:active {
+        box-shadow: 0 1px 3px rgb(29 42 68 / 0.2);
+      }
 
       /* iPhone の Safari は、画面上端に固定された要素があるとその色で時計の帯を塗り、なければ帯の下をぼかす。
          上の帯は固定していないので、帯の裏に同じ青の固定要素を置いて、Safari に青で塗らせる。 */
@@ -199,15 +220,10 @@
       #top .key {
         color: var(--ink);
       }
-      /* 作ると読み込むは同じ扱い。青い帯の上で白く塗る。 */
+      /* 作ると読み込むは同じ扱い（白く浮かせたボタン）。 */
       #top #make {
         flex: none;
         margin-left: auto;
-      }
-      #top #make,
-      #top #load {
-        background: #fff;
-        color: var(--ink);
       }
       .brand h1 span {
         display: inline-block;
@@ -920,9 +936,9 @@
         <!-- 狭い画面では「ニューブロック」と「シミュレーター」の間で折り返す。 -->
         <h1><span>ニューブロック</span> <span>シミュレーター</span></h1>
       </div>
-      <button id="make" class="key" type="button" aria-haspopup="dialog">作る</button>
+      <button id="make" class="key raised" type="button" aria-haspopup="dialog">作る</button>
       <div class="load">
-        <button id="load" class="key" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="load-menu">
+        <button id="load" class="key raised" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="load-menu">
           読み込む
         </button>
         <div id="load-menu" hidden>
@@ -954,7 +970,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
             </button>
             <div id="more-menu" hidden>
-              <button id="sheet-open" class="key" type="button" hidden>パーツ表を見る</button>
+              <button id="sheet-open" class="key raised" type="button" hidden>パーツ表を見る</button>
               <div id="scenes" role="group" aria-label="背景" hidden>
                 <b>背景</b>
                 <button type="button" data-bg="" title="なし" aria-label="なし"></button>
@@ -985,14 +1001,14 @@
           <button class="key" type="button" data-az="90" data-el="0">横</button>
           <button class="key" type="button" data-az="0" data-el="89">上</button>
         </div>
-        <button id="save" class="key yellow" type="button">画像を保存</button>
+        <button id="save" class="key yellow raised" type="button">画像を保存</button>
       </div>
     </main>
     <!-- 作る: AI アプリにシミュレーターをつなぎ、設計スキルを使えるようにする案内。 -->
     <dialog id="make-guide" aria-label="作る">
-      <button id="make-close" class="key" type="button">閉じる</button>
+      <button id="make-close" class="key raised" type="button">閉じる</button>
       <p>AI アプリと接続することで、設計スキルを追加できます。<small>現在は Claude の有料プラン（Pro 以上）のみ対応。</small></p>
-      <a class="key yellow" href="https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=%E3%83%8B%E3%83%A5%E3%83%BC%E3%83%96%E3%83%AD%E3%83%83%E3%82%AF%20%E3%82%B7%E3%83%9F%E3%83%A5%E3%83%AC%E3%83%BC%E3%82%BF%E3%83%BC&amp;connectorUrl=https%3A%2F%2Fnewblock-simulator.eiscue.workers.dev%2Fmcp" target="_blank" rel="noopener">Claude に追加</a>
+      <a class="key yellow raised" href="https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=%E3%83%8B%E3%83%A5%E3%83%BC%E3%83%96%E3%83%AD%E3%83%83%E3%82%AF%20%E3%82%B7%E3%83%9F%E3%83%A5%E3%83%AC%E3%83%BC%E3%82%BF%E3%83%BC&amp;connectorUrl=https%3A%2F%2Fnewblock-simulator.eiscue.workers.dev%2Fmcp" target="_blank" rel="noopener">Claude に追加</a>
       <div class="prompts">
         <b>例</b>
         <button type="button" aria-label="コピー: ニューブロックでキリンを作って"><span>ニューブロックでキリンを作って</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
@@ -1002,8 +1018,8 @@
     <dialog id="sheet" aria-label="パーツ表">
       <img id="sheet-image" alt="" />
       <div class="sheet-actions">
-        <button id="sheet-close" class="key" type="button">閉じる</button>
-        <button id="sheet-save" class="key yellow" type="button">画像を保存</button>
+        <button id="sheet-close" class="key raised" type="button">閉じる</button>
+        <button id="sheet-save" class="key yellow raised" type="button">画像を保存</button>
       </div>
     </dialog>
     <pre id="report"></pre>
