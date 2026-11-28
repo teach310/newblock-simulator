@@ -449,6 +449,13 @@
           0 0 6px #fff,
           0 0 12px rgb(255 255 255 / 0.8);
       }
+      /* 夜の風景では、黒い文字に白い縁取りだとぼんやり光って見えるので、白い文字に暗い縁取りにする。 */
+      body[data-bg='night'] #name {
+        color: #fff;
+        text-shadow:
+          0 0 2px rgb(11 22 54 / 0.9),
+          0 0 8px rgb(11 22 54 / 0.7);
+      }
       #swatches {
         display: flex;
         flex-wrap: wrap;

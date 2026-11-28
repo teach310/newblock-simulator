@@ -180,6 +180,8 @@ function applyScenery() {
   for (const child of backdrop.children) disposeScenery(child)
   backdrop.clear()
   const kind = selected?.kind === 'model' ? sceneryKind : undefined
+  // 作品名の文字色を風景に合わせる（夜は白い文字。index.html）。
+  document.body.dataset.bg = kind ?? ''
   const box = stageBox()
   const scenery = kind && !box.isEmpty() ? buildScenery(kind, box) : undefined
   if (scenery) backdrop.add(scenery.object)
