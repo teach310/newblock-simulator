@@ -68,13 +68,12 @@ export async function drawSheet(
 
   ctx.textBaseline = 'middle'
 
-  // パーツの札（うっすら黄色の地に白い札）。左に絵、右に色と個数。どちらも札の高さの真ん中にそろえる。
+  // パーツごとの枠（地の上に直に並べ、札は描かない）。左に絵、右に色と個数。どちらも枠の高さの真ん中にそろえる。
   let y = PAD
   rows.forEach((row, r) => {
     row.forEach((entry, c) => {
       const x = gridX + c * (tileW + GAP)
       const h = rowHeights[r]
-      roundRect(ctx, x, y, tileW, h, 20, '#ffffff')
       const image = images[entries.indexOf(entry)]
       ctx.drawImage(image, x + INSET, y + (h - TILE_IMAGE) / 2, TILE_IMAGE, TILE_IMAGE)
 
@@ -132,12 +131,4 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     image.onerror = reject
     image.src = src
   })
-}
-
-/** 角の丸い四角を塗る。 */
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string) {
-  ctx.beginPath()
-  ctx.roundRect(x, y, w, h, r)
-  ctx.fillStyle = fill
-  ctx.fill()
 }
