@@ -34,7 +34,6 @@ const scenesEl = document.querySelector<HTMLElement>('#scenes')!
 const sceneButtons = [...scenesEl.querySelectorAll<HTMLButtonElement>('button')]
 const ratioButtons = [...document.querySelectorAll<HTMLButtonElement>('#ratios button')]
 const sheetOpenButton = document.querySelector<HTMLButtonElement>('#sheet-open')!
-const moreEl = document.querySelector<HTMLElement>('.more')!
 const sheetEl = document.querySelector<HTMLDialogElement>('#sheet')!
 const sheetImage = document.querySelector<HTMLImageElement>('#sheet-image')!
 let sheetFile = ''
@@ -193,7 +192,7 @@ function applyScenery() {
   sceneryRadius = scenery?.radius ?? 0
   updateClip()
 
-  moreEl.hidden = selected?.kind !== 'model'
+  scenesEl.hidden = selected?.kind !== 'model'
   for (const button of sceneButtons) button.setAttribute('aria-pressed', String((button.dataset.bg || undefined) === sceneryKind))
 }
 
@@ -708,7 +707,7 @@ for (const button of makeGuide.querySelectorAll<HTMLButtonElement>('.prompts but
 }
 
 // 読み込むボタンとメニュー。押すと選択肢を出し、外を押すと閉じる。
-// 読み込むは選べば閉じる。メニューの背景は見比べられるよう、選んでも開いたままにする。
+// 読み込むは選べば閉じる。メニューの背景と縦横比は見比べられるよう、選んでも開いたままにする。
 const menus = [
   { button: document.querySelector<HTMLButtonElement>('#load')!, panel: document.querySelector<HTMLElement>('#load-menu')! },
   { button: document.querySelector<HTMLButtonElement>('#more')!, panel: document.querySelector<HTMLElement>('#more-menu')! },

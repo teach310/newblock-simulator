@@ -420,18 +420,13 @@
       #corner > * {
         pointer-events: auto;
       }
-      .corner-row {
-        display: flex;
-        align-items: flex-start;
-        gap: 8px;
-      }
       /* メニュー（パーツ表・背景）。押すと右上の下に開く。 */
       .more {
         position: relative;
       }
-      .more[hidden],
       #more-menu[hidden],
-      #sheet-open[hidden] {
+      #sheet-open[hidden],
+      #scenes[hidden] {
         display: none;
       }
       #more {
@@ -476,14 +471,16 @@
         background: var(--stage);
       }
       /* 背景の風景。ボタンの絵がそのまま風景の見本になっている。 */
-      #scenes {
+      #scenes,
+      #ratios {
         display: flex;
         align-items: center;
         gap: 8px;
         padding: 6px 12px 6px;
       }
-      #scenes b {
-        margin-right: 4px;
+      #scenes b,
+      #ratios b {
+        width: 4em;
         font-weight: 700;
       }
       #scenes button {
@@ -512,14 +509,6 @@
         background: radial-gradient(circle at 68% 30%, #fff3c4 0 3px, transparent 3.5px), linear-gradient(#0b1636 0 60%, #22423a 60%);
       }
       /* 縦横比。ボタンの中の四角がそのまま比の見本になっている。 */
-      #ratios {
-        box-shadow: var(--float);
-        display: flex;
-        gap: 6px;
-        padding: 6px 8px;
-        border-radius: 14px;
-        background: var(--panel);
-      }
       #ratios button {
         display: grid;
         place-items: center;
@@ -902,28 +891,27 @@
           <div id="swatches"></div>
         </div>
         <div id="corner">
-          <div class="corner-row">
-            <div id="ratios" role="group" aria-label="縦横比">
-              <button type="button" data-ratio="" title="画面いっぱい" aria-label="画面いっぱい"><i></i></button>
-              <button type="button" data-ratio="16:9" title="横長" aria-label="横長"><i></i></button>
-              <button type="button" data-ratio="4:3" title="やや横長" aria-label="やや横長"><i></i></button>
-              <button type="button" data-ratio="1:1" title="正方形" aria-label="正方形"><i></i></button>
-              <button type="button" data-ratio="3:4" title="縦長" aria-label="縦長"><i></i></button>
-            </div>
-            <!-- あまり切り替えないもの（パーツ表・背景）はメニューにしまう。作品のときだけ出す。 -->
-            <div class="more" hidden>
-              <button id="more" type="button" aria-label="メニュー" aria-haspopup="true" aria-expanded="false" aria-controls="more-menu">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
-              </button>
-              <div id="more-menu" hidden>
-                <button id="sheet-open" type="button" hidden>パーツ表</button>
-                <div id="scenes" role="group" aria-label="背景">
-                  <b>背景</b>
-                  <button type="button" data-bg="" title="なし" aria-label="なし"></button>
-                  <button type="button" data-bg="meadow" title="草原" aria-label="草原"></button>
-                  <button type="button" data-bg="beach" title="海辺" aria-label="海辺"></button>
-                  <button type="button" data-bg="night" title="夜" aria-label="夜"></button>
-                </div>
+          <!-- 3D の見せ方（パーツ表・背景・縦横比）は、あまり切り替えないのでメニューにしまう。 -->
+          <div class="more">
+            <button id="more" type="button" aria-label="メニュー" aria-haspopup="true" aria-expanded="false" aria-controls="more-menu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+            </button>
+            <div id="more-menu" hidden>
+              <button id="sheet-open" type="button" hidden>パーツ表</button>
+              <div id="scenes" role="group" aria-label="背景" hidden>
+                <b>背景</b>
+                <button type="button" data-bg="" title="なし" aria-label="なし"></button>
+                <button type="button" data-bg="meadow" title="草原" aria-label="草原"></button>
+                <button type="button" data-bg="beach" title="海辺" aria-label="海辺"></button>
+                <button type="button" data-bg="night" title="夜" aria-label="夜"></button>
+              </div>
+              <div id="ratios" role="group" aria-label="縦横比">
+                <b>縦横比</b>
+                <button type="button" data-ratio="" title="画面いっぱい" aria-label="画面いっぱい"><i></i></button>
+                <button type="button" data-ratio="16:9" title="横長" aria-label="横長"><i></i></button>
+                <button type="button" data-ratio="4:3" title="やや横長" aria-label="やや横長"><i></i></button>
+                <button type="button" data-ratio="1:1" title="正方形" aria-label="正方形"><i></i></button>
+                <button type="button" data-ratio="3:4" title="縦長" aria-label="縦長"><i></i></button>
               </div>
             </div>
           </div>
