@@ -27,7 +27,6 @@
         /* 枠線の代わりに面の色の差で区切る。ボタンの地と、浮かせる札の影。 */
         --key: #f3e3ae;
         --key-hover: #ecd590;
-        --key-text: #7a5212;
         --tile: #f7eecf;
         --float: 0 4px 16px rgb(29 42 68 / 0.16);
         --tooth: 14px;
@@ -71,7 +70,7 @@
         border: 0;
         border-radius: 10px;
         background: var(--key);
-        color: var(--key-text);
+        color: var(--ink);
         font-weight: 700;
         white-space: nowrap;
         cursor: pointer;
@@ -156,7 +155,7 @@
       #top #make,
       #top #load {
         background: #fff;
-        color: var(--blue);
+        color: var(--ink);
       }
       .brand h1 span {
         display: inline-block;
@@ -444,7 +443,7 @@
       #more svg {
         width: 20px;
         height: 20px;
-        fill: var(--key-text);
+        fill: var(--ink);
       }
       #more-menu {
         position: absolute;
@@ -701,12 +700,12 @@
         width: 18px;
         height: 18px;
         fill: none;
-        stroke: var(--key-text);
+        stroke: var(--ink);
         stroke-width: 2;
       }
       .prompts button.copied span::after {
         content: '」コピーしました';
-        color: var(--key-text);
+        color: var(--ink);
         font-weight: 700;
       }
       #report {
@@ -747,7 +746,7 @@
           border-radius: 9px;
           background: none;
           font-weight: 700;
-          color: var(--key-text);
+          color: var(--ink);
           cursor: pointer;
         }
         .tabs button[aria-selected='true'] {
