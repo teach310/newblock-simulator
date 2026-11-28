@@ -728,6 +728,44 @@
         justify-self: start;
         text-decoration: none;
       }
+      /*
+       * すりガラス。3D の上に浮かぶ札・メニュー・窓は、後ろをぼかして透かし、上の縁に光を入れる。
+       * ぼかしが使えないブラウザでは、ほぼ白の地になる。
+       */
+      #label,
+      #toolbar,
+      #more,
+      #more-menu,
+      #load-menu,
+      #problems,
+      #sheet,
+      #make-guide {
+        background: rgb(255 255 255 / 0.9);
+        box-shadow:
+          inset 0 1px 0 rgb(255 255 255 / 0.9),
+          inset 0 0 0 1px rgb(255 255 255 / 0.45),
+          var(--float);
+      }
+      @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+        #label,
+        #toolbar,
+        #more,
+        #more-menu,
+        #load-menu,
+        #problems,
+        #sheet,
+        #make-guide {
+          background: rgb(255 255 255 / 0.6);
+          -webkit-backdrop-filter: blur(18px) saturate(1.4);
+          backdrop-filter: blur(18px) saturate(1.4);
+        }
+        #sheet::backdrop,
+        #make-guide::backdrop {
+          background: rgb(29 42 68 / 0.25);
+          -webkit-backdrop-filter: blur(8px);
+          backdrop-filter: blur(8px);
+        }
+      }
       /* 頼み方の例。1つの枠に並べ、行ごとに押すとコピーする。 */
       .prompts {
         display: grid;
