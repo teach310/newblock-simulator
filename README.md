@@ -1,71 +1,38 @@
 # ニューブロック シミュレーター
 
-学研ニューブロックの作品を AI に設計させ、3D で表示するための Web アプリです。  
+学研ニューブロックの作品を 3D で見られる Web ページ。Claude につなぐと、作りたいものを伝えるだけで作品を設計してくれる。URLは以下
 
-公開先: [https://newblock-simulator.eiscue.workers.dev](https://newblock-simulator.eiscue.workers.dev)
+[**https://newblock-simulator.eiscue.workers.dev**](https://newblock-simulator.eiscue.workers.dev)
 
-## 機能
+個人が作ったもので、学研の公式サービスではありません
 
-- yaml形式の設計データを元にモデルを表示・画像として保存
-
-
+![しょうぼうしゃを草原の背景で表示している画面](docs/screenshot.png)
 
 ## 使い方
 
-- plugin(作成予定)を用いて設計データを作成
-- 「モデルを開く」ボタンからyamlファイルを渡し、モデルを表示
+### Claude に設計してもらう
 
-## デプロイ
+Claude の有料プラン（Pro 以上）が必要です
 
-Cloudflare Workers の GitHub 連携
+1. 右上の **作る** → **Claude に追加** を押し、開いた画面でコネクタを追加する
+2. Claude に「ニューブロックでキリンを作って」のように頼む。写真を渡して「これらの写真の作品をニューブロックで再現して」でもよい
+3. Claude が返した URL を開くと、作品を回して見られる
 
-## AI から使う
+### 設計データを開く
 
-AI がモデルの YAML を書き、gzip して base64url にして URL に入れると、検証結果と画像を得られます。
-手順とモデルの形式、パーツ一覧は、[https://newblock-simulator.eiscue.workers.dev/llms.txt](https://newblock-simulator.eiscue.workers.dev/llms.txt) にまとめてあります。
+右上の **読み込む** → **設計データ** で YAML ファイルを選ぶ。**ドット絵** を選ぶと、画像を1番のブロックで組んだ作品にする
 
-```sh
-M=$(gzip -c model.yaml | base64 | tr -d '\n' | tr '+/' '-_' | tr -d '=')
-# 検証結果（<pre id="report"> の中身）
-chrome --headless --virtual-time-budget=5000 --dump-dom "https://newblock-simulator.eiscue.workers.dev/#view=report&model=$M"
-# 角度を指定して画像にする
-chrome --headless --window-size=1200,800 --virtual-time-budget=5000 --screenshot=out.png "https://newblock-simulator.eiscue.workers.dev/#view=image&az=30&el=20&model=$M"
-```
+| 操作 | 動き |
+| --- | --- |
+| ドラッグ / ピンチ | 回す / 拡大・縮小する |
+| ななめ・正面・横・上 | その向きにカメラを回す |
+| 画像を保存 | 今の見た目を画像にする |
+| …（右上）→ パーツ表を見る | 使うパーツと個数の表を出す。画像で保存できる |
+| …（右上）→ 背景 | 草原・海辺・夜の風景に切り替える |
+| …（右上）→ 縦横比 | 保存する画像の縦横比を決める |
 
-人が見るときは `https://newblock-simulator.eiscue.workers.dev/#model=$M` を開きます。画面の「モデルを開く」やドラッグ＆ドロップでも YAML を読み込めます。
+## 開発
 
-## パーツ DB
-
-`parts/` に1パーツ1ファイルの YAML で置いています。ファイル名はパーツ番号です。
-
-長さは mm ではなく「凹凸1つ分」を1単位として書きます。パーツは2種類あります。
-
-単位のマス目に沿うパーツ（`kind: grid`）は、正面から見た形をマスで書きます。
-
-```yaml
-number: "001"
-kind: grid
-size: [5, 5, 1]   # 横・縦・奥行（単位）
-shape: |
-  .#.#.
-  .###.
-  ##.##
-  .###.
-  .#.#.
-```
-
-カーブなどマス目に沿わないパーツ（`kind: custom`）は、輪郭を点と円弧で書き、
-穴と接続点を明示します。書き方は `parts/002.yaml` を参照してください。
-
-形状と寸法は、学研ステイフル 楽天市場店の商品ページと写真から読み取ったものです。
-
-## 構成
-
-```
-parts/           パーツ DB
-models/          モデル（作品）
-src/             アプリ本体（Vite + TypeScript + Three.js）
-index.html       画面の HTML と CSS
-wrangler.jsonc   Cloudflare Workers の設定
-AGENTS.md        AI エージェント向けの開発ルール
-```
+- `npm run dev` で開発サーバー、`npm run build` でビルド。main にマージすると Cloudflare Workers に公開される
+- パーツは `parts/`、作品は `models/` に YAML で置いている。書き方と開発の決まりは [AGENTS.md](AGENTS.md)
+- AI 向けの説明は [/llms.txt](https://newblock-simulator.eiscue.workers.dev/llms.txt)。設計スキルは `/mcp`（Skills over MCP）で配っている
