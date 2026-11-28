@@ -5,6 +5,7 @@ import { models, parseModel, type LoadedModel, type PlacedPart } from './models'
 import { pixelArtYaml } from './pixelart'
 import { common, parts, type LoadedPart, type Part } from './parts'
 import { modelReport } from './report'
+import { drawSheet, sheetEntries } from './sheet'
 import { buildScenery, disposeScenery, SCENERY_KINDS } from './scenery'
 
 type Item =
@@ -34,6 +35,8 @@ const sceneButtons = [...scenesEl.querySelectorAll<HTMLButtonElement>('button')]
 const ratioButtons = [...document.querySelectorAll<HTMLButtonElement>('#ratios button')]
 const sheetOpenButton = document.querySelector<HTMLButtonElement>('#sheet-open')!
 const sheetEl = document.querySelector<HTMLDialogElement>('#sheet')!
+const sheetImage = document.querySelector<HTMLImageElement>('#sheet-image')!
+let sheetFile = ''
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
 renderer.setPixelRatio(window.devicePixelRatio)
@@ -425,18 +428,17 @@ function mainColor(model: LoadedModel): string {
   return common.colors[code]?.hex ?? '#999999'
 }
 
-// 一覧の札に出す、パーツの小さい絵。1回描いたら使い回す。
+// 一覧の札とパーツ表に出す、パーツの小さい絵。1回描いたら使い回す。
 const thumbs = new Map<string, string>()
 let thumbStudio: { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera } | undefined
 
-function thumbnail(part: Part, code: string): string {
-  const key = `${part.number}/${code}`
+function thumbnail(part: Part, code: string, size = 128): string {
+  const key = `${part.number}/${code}/${size}`
   const cached = thumbs.get(key)
   if (cached) return cached
 
   if (!thumbStudio) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
-    renderer.setSize(128, 128, false)
     const scene = new THREE.Scene()
     scene.add(new THREE.HemisphereLight('#ffffff', '#9aa0a8', 1.6))
     const camera = new THREE.PerspectiveCamera(20, 1, 0.1, 500)
@@ -447,6 +449,7 @@ function thumbnail(part: Part, code: string): string {
     thumbStudio = { renderer, scene, camera }
   }
   const { renderer, scene, camera } = thumbStudio
+  renderer.setSize(size, size, false)
   const object = partObject(part, code)
   scene.add(object)
   const sphere = new THREE.Box3().setFromObject(object).getBoundingSphere(new THREE.Sphere())
@@ -510,49 +513,12 @@ function renderInfo() {
     .join('・')
 }
 
-/** 作品に使うパーツの表を開く。パーツは番号順、色は多い順。絵はいちばん多い色で描く。 */
-function openSheet(model: LoadedModel, name: string) {
-  const byPart = new Map<string, { part: Part; colors: Map<string, number> }>()
-  for (const { part, color } of model.placed) {
-    const entry = byPart.get(part.number) ?? { part, colors: new Map() }
-    entry.colors.set(color, (entry.colors.get(color) ?? 0) + 1)
-    byPart.set(part.number, entry)
-  }
-  const entries = [...byPart.values()].sort((a, b) => Number(a.part.number) - Number(b.part.number))
-
-  const itemsEl = sheetEl.querySelector('#sheet-items')!
-  itemsEl.replaceChildren()
-  for (const { part, colors } of entries) {
-    const sorted = [...colors].sort((a, b) => b[1] - a[1])
-    const article = document.createElement('article')
-    article.className = 'sheet-item'
-    const heading = document.createElement('h3')
-    heading.textContent = `No.${part.number.replace(/^0(?=\d\d)/, '')}`
-    const body = document.createElement('div')
-    const image = document.createElement('img')
-    image.src = thumbnail(part, sorted[0][0])
-    image.alt = `${Number(part.number)}番`
-    const list = document.createElement('ul')
-    for (const [code, count] of sorted) {
-      const li = document.createElement('li')
-      const dot = document.createElement('i')
-      dot.style.background = common.colors[code]?.hex ?? '#999999'
-      li.append(dot, `${common.colors[code]?.name ?? code} ×${count}`)
-      list.append(li)
-    }
-    body.append(image, list)
-    article.append(heading, body)
-    itemsEl.append(article)
-  }
-  sheetEl.querySelector('#sheet-title')!.textContent = `${name}のパーツ`
-  const total = sheetEl.querySelector('#sheet-total')!
-  const kinds = document.createElement('span')
-  kinds.textContent = `${entries.length}種類`
-  const sum = document.createElement('span')
-  const count = document.createElement('b')
-  count.textContent = String(model.placed.length)
-  sum.append('計', count, '個')
-  total.replaceChildren(kinds, sum)
+/** 作品に使うパーツの表を1枚の画像に描いて開く。保存するのもこの画像。 */
+async function openSheet(model: LoadedModel, name: string, file: string) {
+  const canvas = await drawSheet(name, sheetEntries(model.placed), (part, code) => thumbnail(part, code, 256))
+  sheetImage.src = canvas.toDataURL('image/png')
+  sheetImage.alt = `${name}のパーツ`
+  sheetFile = `${file}-parts.png`
   sheetEl.showModal()
 }
 
@@ -601,8 +567,15 @@ const isOpened = (item: Item) => item === opened
  */
 function savePng() {
   if (!selected) return
-  const name = `${selected.loaded.file.replace(/\.(yaml|yml|json)$/, '')}.png`
-  const blob = dataUrlToBlob(capture())
+  saveImage(dataUrlToBlob(capture()), `${fileBase(selected)}.png`)
+}
+
+function fileBase(item: Item): string {
+  return item.loaded.file.replace(/\.(yaml|yml|json)$/, '')
+}
+
+/** スマホでは共有シートを開き、それ以外はダウンロードする。 */
+function saveImage(blob: Blob, name: string) {
   const file = new File([blob], name, { type: 'image/png' })
 
   const touch = matchMedia('(pointer: coarse)').matches
@@ -668,8 +641,9 @@ async function decodeText(encoded: string): Promise<string> {
 
 document.querySelector('#save')!.addEventListener('click', savePng)
 sheetOpenButton.addEventListener('click', () => {
-  if (selected?.kind === 'model') openSheet(selected.loaded, itemName(selected))
+  if (selected?.kind === 'model') openSheet(selected.loaded, itemName(selected), fileBase(selected))
 })
+document.querySelector('#sheet-save')!.addEventListener('click', () => saveImage(dataUrlToBlob(sheetImage.src), sheetFile))
 document.querySelector('#sheet-close')!.addEventListener('click', () => sheetEl.close())
 // 表の外（暗い背景）を押しても閉じる。
 sheetEl.addEventListener('click', (e) => {

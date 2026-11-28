@@ -526,100 +526,37 @@
         display: none;
       }
 
-      /* パーツ表。セットの箱に入っている内訳の紙のように、番号の帯・絵・色と個数を並べる。 */
+      /* パーツ表。描いた画像をそのまま、画面に収まる大きさで見せる。 */
       #sheet {
-        width: min(640px, calc(100% - 32px));
-        max-height: calc(100dvh - 32px);
-        padding: 0;
+        max-width: calc(100% - 24px);
+        max-height: calc(100dvh - 24px);
+        padding: 10px;
         border: 2px solid var(--ink);
         border-radius: 18px;
-        background: #fcf0c4;
+        background: var(--panel);
         color: var(--ink);
-        overflow-y: auto;
+      }
+      #sheet[open] {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
       }
       #sheet::backdrop {
-        background: rgb(29 42 68 / 0.45);
+        background: rgb(29 42 68 / 0.5);
       }
-      .sheet-head {
-        position: sticky;
-        top: 0;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 14px 18px;
-        background: #fcf0c4;
-      }
-      #sheet h2 {
-        margin: 0;
-        font-size: 17px;
-        font-weight: 900;
-      }
-      /* 上から下へ流し、2列目に続ける（箱の紙と同じ読み順）。 */
-      #sheet-items {
-        columns: 2 240px;
-        column-gap: 28px;
-        padding: 4px 22px 0;
-      }
-      .sheet-item {
-        break-inside: avoid;
-        padding-bottom: 10px;
-      }
-      .sheet-item h3 {
-        margin: 0;
-        padding: 2px 0;
-        border-radius: 6px;
-        background: #f7d36a;
-        font-size: 16px;
-        font-weight: 900;
-        text-align: center;
-      }
-      .sheet-item div {
-        display: grid;
-        grid-template-columns: 80px 1fr;
-        align-items: center;
-        gap: 12px;
-        padding: 6px 4px 0;
-      }
-      .sheet-item img {
-        width: 80px;
-        height: 80px;
+      #sheet-image {
+        display: block;
+        min-height: 0;
+        max-width: 100%;
+        max-height: calc(100dvh - 24px - 20px - 2px * 2 - 10px - 44px);
+        margin: 0 auto;
+        border-radius: 10px;
         object-fit: contain;
       }
-      .sheet-item ul {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        font-weight: 700;
-      }
-      .sheet-item li {
+      .sheet-actions {
         display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .sheet-item li i {
-        flex: none;
-        width: 12px;
-        height: 12px;
-        border: 1.5px solid var(--ink);
-        border-radius: 50%;
-      }
-      /* 種類と合計の赤い丸。 */
-      #sheet-total {
-        display: grid;
-        place-content: center;
-        width: 112px;
-        height: 112px;
-        margin: 4px 22px 22px auto;
-        border-radius: 50%;
-        background: var(--red);
-        color: #fff;
-        font-weight: 900;
-        line-height: 1.2;
-        text-align: center;
-      }
-      #sheet-total b {
-        font-size: 30px;
+        justify-content: flex-end;
+        gap: 10px;
       }
       #report {
         display: none;
@@ -829,13 +766,12 @@
         <button id="save" class="key yellow" type="button">画像を保存</button>
       </div>
     </main>
-    <dialog id="sheet" aria-labelledby="sheet-title">
-      <div class="sheet-head">
-        <h2 id="sheet-title"></h2>
+    <dialog id="sheet" aria-label="パーツ表">
+      <img id="sheet-image" alt="" />
+      <div class="sheet-actions">
         <button id="sheet-close" class="key" type="button">閉じる</button>
+        <button id="sheet-save" class="key yellow" type="button">画像を保存</button>
       </div>
-      <div id="sheet-items"></div>
-      <p id="sheet-total"></p>
     </dialog>
     <pre id="report"></pre>
     <script type="module" src="/src/main.ts"></script>
