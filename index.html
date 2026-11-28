@@ -24,8 +24,11 @@
         --stage: #f2f6fd;
         --panel: #ffffff;
         --sub: #5b6880;
+        /* 枠線の代わりに面の色の差で区切る。ボタンの地と、浮かせる札の影。 */
+        --key: #e4ebf7;
+        --key-hover: #d6e0f1;
+        --float: 0 2px 10px rgb(29 42 68 / 0.1);
         --tooth: 14px;
-        --press: 3px;
       }
       * {
         box-sizing: border-box;
@@ -56,27 +59,31 @@
         color: inherit;
       }
       :focus-visible {
-        outline: 3px solid var(--ink);
+        outline: 3px solid var(--blue);
         outline-offset: 2px;
       }
 
-      /* 押すとへこむ、おもちゃのボタン。 */
+      /* 縁取りのない平らなボタン。押すと少し濃くなる。 */
       .key {
         padding: 6px 14px;
-        border: 2px solid var(--ink);
+        border: 0;
         border-radius: 10px;
-        background: var(--panel);
-        box-shadow: 0 var(--press) 0 var(--ink);
+        background: var(--key);
         font-weight: 700;
         white-space: nowrap;
         cursor: pointer;
       }
+      .key:hover {
+        background: var(--key-hover);
+      }
       .key:active {
-        transform: translateY(var(--press));
-        box-shadow: none;
+        transform: translateY(1px);
       }
       .key.yellow {
         background: var(--yellow);
+      }
+      .key.yellow:hover {
+        background: #f5c800;
       }
 
       /* iPhone の Safari は、画面上端に固定された要素があるとその色で時計の帯を塗り、なければ帯の下をぼかす。
@@ -101,7 +108,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 10px 16px calc(10px + var(--press));
+        padding: 10px 16px 10px;
         padding-top: calc(10px + env(safe-area-inset-top));
         background: var(--blue);
         color: #fff;
@@ -152,10 +159,9 @@
         gap: 6px;
         width: max-content;
         padding: 8px;
-        border: 2px solid var(--ink);
         border-radius: 14px;
         background: var(--panel);
-        box-shadow: 0 var(--press) 0 var(--ink);
+        box-shadow: var(--float);
         color: var(--ink);
       }
       #load-menu[hidden] {
@@ -188,7 +194,6 @@
         flex-direction: column;
         min-height: 0;
         background: var(--panel);
-        border-right: 2px solid var(--ink);
       }
       .tabs {
         display: none;
@@ -215,39 +220,36 @@
         isolation: isolate;
       }
       .models button {
-        /* 影の厚み。押すとこの分沈む。 */
-        --depth: 6px;
         position: relative;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
         width: 100%;
-        padding: 9px 12px;
-        border: 2px solid var(--ink);
+        padding: 10px 12px 13px;
+        border: 0;
         border-radius: 12px;
-        background: var(--panel);
+        background: var(--stage);
         font-weight: 700;
         text-align: left;
+        overflow: hidden;
         cursor: pointer;
       }
-      /* 影は作品のメインの色（--main）で塗り、紺の枠で囲む。明るい色でも白い背景に溶けない。 */
+      .models button:hover {
+        background: var(--key);
+      }
+      /* 下の帯を作品のメインの色（--main）で塗る。 */
       .models button::after {
         content: '';
         position: absolute;
-        inset: -2px;
-        z-index: -1;
-        border: 2px solid var(--ink);
-        border-radius: 12px;
-        background: var(--main, var(--ink));
-        transform: translateY(var(--depth));
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 5px;
+        background: var(--main, var(--sub));
       }
       .models button.selected {
         background: var(--yellow);
-        transform: translateY(var(--depth));
-      }
-      .models button.selected::after {
-        display: none;
       }
       .parts {
         display: grid;
@@ -258,10 +260,9 @@
         position: relative;
         aspect-ratio: 1;
         padding: 3px;
-        border: 2px solid var(--ink);
+        border: 0;
         border-radius: 10px;
         background: var(--stage);
-        box-shadow: 0 var(--press) 0 var(--ink);
         font-size: 17px;
         font-weight: 900;
         cursor: pointer;
@@ -273,9 +274,11 @@
         object-fit: contain;
       }
       /* 黄色いパーツが埋もれないよう、選択中は塗らずに太い枠で示す。 */
+      .parts button:hover {
+        background: var(--key);
+      }
       .parts button.selected {
-        transform: translateY(var(--press));
-        box-shadow: none;
+        background: var(--key);
         outline: 3px solid var(--blue);
         outline-offset: 2px;
       }
@@ -284,7 +287,6 @@
         flex: none;
         width: 12px;
         height: 12px;
-        border: 2px solid var(--ink);
         border-radius: 50%;
         background: var(--red);
       }
@@ -336,13 +338,13 @@
         pointer-events: auto;
       }
       #label {
+        box-shadow: var(--float);
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 8px 14px;
         max-width: 100%;
         padding: 8px 14px;
-        border: 2px solid var(--ink);
         border-radius: 14px;
         background: var(--panel);
       }
@@ -363,23 +365,24 @@
         width: 26px;
         height: 26px;
         padding: 0;
-        border: 2px solid var(--ink);
+        border: 0;
+        box-shadow: inset 0 0 0 1px rgb(29 42 68 / 0.15);
         border-radius: 50%;
         cursor: pointer;
       }
       #swatches button.selected {
-        outline: 3px solid var(--ink);
+        outline: 3px solid var(--blue);
         outline-offset: 2px;
       }
       #toolbar {
+        box-shadow: var(--float);
         position: absolute;
         right: 16px;
         bottom: 16px;
         display: flex;
         align-items: center;
         gap: 14px;
-        padding: 8px 10px calc(8px + var(--press));
-        border: 2px solid var(--ink);
+        padding: 8px 10px 8px;
         border-radius: 14px;
         background: var(--panel);
       }
@@ -402,10 +405,10 @@
       }
       /* 背景の風景。ボタンの絵がそのまま風景の見本になっている。 */
       #scenes {
+        box-shadow: var(--float);
         display: flex;
         gap: 8px;
         padding: 7px 10px;
-        border: 2px solid var(--ink);
         border-radius: 14px;
         background: var(--panel);
       }
@@ -416,12 +419,13 @@
         width: 30px;
         height: 30px;
         padding: 0;
-        border: 2px solid var(--ink);
+        border: 0;
+        box-shadow: inset 0 0 0 1px rgb(29 42 68 / 0.15);
         border-radius: 50%;
         cursor: pointer;
       }
       #scenes button[aria-pressed='true'] {
-        outline: 3px solid var(--ink);
+        outline: 3px solid var(--blue);
         outline-offset: 2px;
       }
       #scenes [data-bg=''] {
@@ -438,10 +442,10 @@
       }
       /* 縦横比。ボタンの中の四角がそのまま比の見本になっている。 */
       #ratios {
+        box-shadow: var(--float);
         display: flex;
         gap: 6px;
         padding: 6px 8px;
-        border: 2px solid var(--ink);
         border-radius: 14px;
         background: var(--panel);
       }
@@ -460,7 +464,7 @@
         background: var(--yellow);
       }
       #ratios i {
-        border: 2px solid var(--ink);
+        border: 2px solid var(--sub);
         border-radius: 3px;
       }
       #ratios [data-ratio=''] i {
@@ -485,8 +489,8 @@
         height: 20px;
       }
       #problems {
+        box-shadow: var(--float);
         max-width: min(360px, 100%);
-        border: 2px solid var(--ink);
         border-radius: 14px;
         background: var(--panel);
       }
@@ -529,9 +533,9 @@
       /* パーツ表。描いた画像をそのまま、画面に収まる大きさで見せる。 */
       #sheet {
         max-width: calc(100% - 24px);
+        border: 0;
         max-height: calc(100dvh - 24px);
         padding: 10px;
-        border: 2px solid var(--ink);
         border-radius: 18px;
         background: var(--panel);
         color: var(--ink);
@@ -589,13 +593,11 @@
         }
         #side {
           border-right: 0;
-          border-top: 2px solid var(--ink);
           padding-bottom: env(safe-area-inset-bottom);
         }
         .tabs {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          border-bottom: 2px solid var(--ink);
         }
         .tabs button {
           padding: 9px 0;
@@ -606,7 +608,6 @@
           cursor: pointer;
         }
         .tabs button + button {
-          border-left: 2px solid var(--ink);
         }
         .tabs button[aria-selected='true'] {
           background: var(--yellow);
@@ -634,7 +635,7 @@
           right: 10px;
           bottom: 10px;
           gap: 8px;
-          padding: 6px 8px calc(6px + var(--press));
+          padding: 6px 8px 6px;
         }
         #toolbar .key {
           padding: 5px 10px;

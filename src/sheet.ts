@@ -20,7 +20,7 @@ export function sheetEntries(placed: PlacedPart[]): SheetEntry[] {
     .map(({ part, colors }) => ({ part, colors: [...colors].sort((a, b) => b[1] - a[1]) }))
 }
 
-// アプリの画面と同じ色。上の帯は青で、下の縁はブロックの凹凸。札は紺の枠と影。
+// アプリの画面と同じ色。上の帯は青で、下の縁はブロックの凹凸。札は縁取りのない淡い地。
 const INK = '#1d2a44'
 const BLUE = '#1f6fe5'
 const YELLOW = '#ffd426'
@@ -79,7 +79,7 @@ export async function drawSheet(
   ctx.font = `900 46px ${FONT}`
   ctx.fillText(fit(ctx, `${title}のパーツ`, WIDTH - PAD * 2 - badgeW - 24), PAD, HEAD / 2)
   const bx = WIDTH - PAD - badgeW
-  roundRect(ctx, bx, HEAD / 2 - 34, badgeW, 68, 14, YELLOW, 4)
+  roundRect(ctx, bx, HEAD / 2 - 34, badgeW, 68, 14, YELLOW)
   ctx.fillStyle = INK
   ctx.font = `900 40px ${FONT}`
   ctx.fillText(badge, bx + 24, HEAD / 2 + 1)
@@ -90,8 +90,7 @@ export async function drawSheet(
     row.forEach((entry, c) => {
       const x = PAD + c * (tileW + GAP)
       const h = rowHeights[r]
-      roundRect(ctx, x, y + 6, tileW, h, 20, INK, 0)
-      roundRect(ctx, x, y, tileW, h, 20, STAGE, 4)
+      roundRect(ctx, x, y, tileW, h, 20, STAGE)
       const image = images[entries.indexOf(entry)]
       const size = Math.min(imageH, tileW - 32)
       ctx.drawImage(image, x + (tileW - size) / 2, y + 16, size, size)
@@ -135,10 +134,11 @@ function colorDot(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: numb
     ctx.strokeStyle = '#ffffff'
     ctx.stroke()
   }
+  // 白い丸が札の地に溶けないよう、薄い輪を描く。
   ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
-  ctx.lineWidth = 3
-  ctx.strokeStyle = INK
+  ctx.arc(cx, cy, r - 1, 0, Math.PI * 2)
+  ctx.lineWidth = 2
+  ctx.strokeStyle = 'rgb(29 42 68 / 0.15)'
   ctx.stroke()
 }
 
@@ -159,15 +159,10 @@ function fit(ctx: CanvasRenderingContext2D, text: string, width: number): string
   return `${s}…`
 }
 
-/** 角の丸い四角を塗り、border が 0 でなければ紺で縁取る。 */
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string, border: number) {
+/** 角の丸い四角を塗る。 */
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string) {
   ctx.beginPath()
   ctx.roundRect(x, y, w, h, r)
   ctx.fillStyle = fill
   ctx.fill()
-  if (border > 0) {
-    ctx.lineWidth = border
-    ctx.strokeStyle = INK
-    ctx.stroke()
-  }
 }
