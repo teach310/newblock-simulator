@@ -63,11 +63,24 @@ camera.add(fill, fill.target)
 scene.add(camera)
 
 const controls = new OrbitControls(camera, canvas)
+// 指を離したあとも少し回り続けて、なめらかに止まる。止まったときに角度を URL に書く。
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+controls.enableDamping = !reducedMotion
 controls.addEventListener('change', render)
-controls.addEventListener('end', () => {
-  readAngles()
-  syncUrl()
-})
+controls.addEventListener('start', () => (tween = undefined))
+let moving = false
+function tick() {
+  requestAnimationFrame(tick)
+  if (tween) return stepTween()
+  const changed = controls.update()
+  if (changed) moving = true
+  else if (moving) {
+    moving = false
+    readAngles()
+    syncUrl()
+  }
+}
+requestAnimationFrame(tick)
 
 // 選択中のパーツやモデルの表示物をまとめて入れ替える。
 const stage = new THREE.Group()
@@ -312,17 +325,66 @@ function stageBox(): THREE.Box3 {
   return box
 }
 
-/** 全体が収まる距離に、angles の角度でカメラを置く。 */
-function frame() {
+/** 全体が収まるときの注視点と距離。 */
+function framing(): { center: THREE.Vector3; distance: number } | undefined {
   const box = stageBox()
   if (box.isEmpty()) return
   const sphere = box.getBoundingSphere(new THREE.Sphere())
   // 縦長の画面では横の画角のほうが狭いので、狭いほうに収まる距離にする。
   const halfV = THREE.MathUtils.degToRad(camera.fov / 2)
   const halfH = Math.atan(Math.tan(halfV) * camera.aspect)
-  const distance = (sphere.radius / Math.sin(Math.min(halfV, halfH))) * 1.1
-  controls.target.copy(sphere.center)
-  placeCamera(distance)
+  return { center: sphere.center, distance: (sphere.radius / Math.sin(Math.min(halfV, halfH))) * 1.1 }
+}
+
+/** 全体が収まる距離に、angles の角度でカメラを置く。 */
+function frame() {
+  const f = framing()
+  if (!f) return
+  tween = undefined
+  controls.target.copy(f.center)
+  placeCamera(f.distance)
+}
+
+// 向きのボタンで、今の角度から目標の角度へなめらかに回す。
+const TWEEN_MS = 450
+let tween:
+  | { start: number; from: { az: number; el: number; target: THREE.Vector3; distance: number }; to: { az: number; el: number } }
+  | undefined
+
+function turnTo(to: { az: number; el: number }) {
+  const f = framing()
+  if (!f || reducedMotion) {
+    angles = to
+    frame()
+    syncUrl()
+    render()
+    return
+  }
+  readAngles()
+  // 左右は近いほうの向きに回る。
+  const az = angles.az + ((((to.az - angles.az) % 360) + 540) % 360) - 180
+  tween = {
+    start: performance.now(),
+    from: { ...angles, target: controls.target.clone(), distance: camera.position.distanceTo(controls.target) },
+    to: { az, el: to.el },
+  }
+}
+
+function stepTween() {
+  const f = framing()
+  if (!tween || !f) return
+  const t = Math.min((performance.now() - tween.start) / TWEEN_MS, 1)
+  const e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
+  const { from, to } = tween
+  angles = { az: from.az + (to.az - from.az) * e, el: from.el + (to.el - from.el) * e }
+  controls.target.lerpVectors(from.target, f.center, e)
+  placeCamera(from.distance + (f.distance - from.distance) * e)
+  render()
+  if (t === 1) {
+    tween = undefined
+    angles = { az: ((to.az % 360) + 360) % 360, el: to.el }
+    syncUrl()
+  }
 }
 
 /**
@@ -669,10 +731,7 @@ sheetEl.addEventListener('click', (e) => {
 // 向きのボタン（ななめ・正面・横・上）。
 for (const button of document.querySelectorAll<HTMLButtonElement>('.presets button')) {
   button.addEventListener('click', () => {
-    angles = { az: Number(button.dataset.az), el: Number(button.dataset.el) }
-    frame()
-    syncUrl()
-    render()
+    turnTo({ az: Number(button.dataset.az), el: Number(button.dataset.el) })
   })
 }
 // 背景の風景のボタン。data-bg が空なら無地。

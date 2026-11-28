@@ -79,7 +79,59 @@
         background: var(--key-hover);
       }
       .key:active {
-        transform: translateY(1px);
+        transform: scale(0.95);
+      }
+      /* 色の変化と押したときの縮みは、ぱっと切り替えずになめらかに。 */
+      button,
+      .key {
+        transition:
+          background-color 0.15s,
+          color 0.15s,
+          outline-color 0.15s,
+          transform 0.12s;
+      }
+      #more:active,
+      .models button:active,
+      .parts button:active,
+      #swatches button:active,
+      #scenes button:active,
+      #ratios button:active {
+        transform: scale(0.95);
+      }
+      /* 開くもの（選択肢・メニュー・窓）は、少し小さい状態からふわっと出す。 */
+      @keyframes pop {
+        from {
+          opacity: 0;
+          transform: scale(0.94) translateY(-4px);
+        }
+      }
+      @keyframes fade {
+        from {
+          opacity: 0;
+        }
+      }
+      #load-menu:not([hidden]),
+      #more-menu:not([hidden]) {
+        transform-origin: top right;
+        animation: pop 0.16s ease-out;
+      }
+      dialog[open] {
+        animation: pop 0.2s ease-out;
+      }
+      dialog[open]::backdrop {
+        animation: fade 0.2s ease-out;
+      }
+      #problems[open] #errors {
+        animation: fade 0.2s ease-out;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after,
+        ::backdrop {
+          transition: none !important;
+          animation: none !important;
+        }
       }
       .key.yellow {
         background: var(--yellow);
@@ -731,7 +783,9 @@
           padding-bottom: env(safe-area-inset-bottom);
         }
         /* 作品とパーツの切り替え。地の溝の上で、選んでいる側を黄色く塗る（一覧で選んでいる作品と同じ）。 */
+        /* 黄色い札（::before）が選んだ側へすべって動く。 */
         .tabs {
+          position: relative;
           display: grid;
           grid-template-columns: 1fr 1fr;
           gap: 4px;
@@ -740,7 +794,22 @@
           border-radius: 12px;
           background: var(--key);
         }
+        .tabs::before {
+          content: '';
+          position: absolute;
+          top: 4px;
+          bottom: 4px;
+          left: 4px;
+          width: calc(50% - 6px);
+          border-radius: 9px;
+          background: var(--yellow);
+          transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.2, 1);
+        }
+        body[data-tab='part'] .tabs::before {
+          transform: translateX(calc(100% + 4px));
+        }
         .tabs button {
+          position: relative;
           padding: 7px 0;
           border: 0;
           border-radius: 9px;
@@ -748,10 +817,6 @@
           font-weight: 700;
           color: var(--ink);
           cursor: pointer;
-        }
-        .tabs button[aria-selected='true'] {
-          background: var(--yellow);
-          color: var(--ink);
         }
         #list {
           flex: none;
