@@ -2,6 +2,8 @@
 
 `scripts/newblock.mjs`（このスキルの付属ファイル。Node 18 以降で動く。ネットにはつながない）。
 パーツのデータも中に入っているので、このファイル1つを作業環境に置けば使える。
+`scripts/newblock.mjs` をリソースとして読むと、中身が文字列で返ってくる。
+返ってきた文字列をそのまま作業環境の `scripts/newblock.mjs` に保存してから動かす（JSON のまま保存しない）。
 
 ```sh
 node scripts/newblock.mjs spec               # 形式とパーツ一覧を表示
