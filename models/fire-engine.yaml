@@ -1,9 +1,10 @@
 # しょうぼうしゃ（公式の作例 https://newblock.jp/build/p4881/ ）
 # 前が -x、上が +y。右の壁（最初のパーツ rm のある側）が z = 0〜1、左の壁が z = -4〜-3。
+# 座標は rotate で回す前のもの。rotate: [0, 90, 0] で前（-x）を手前（正面）に向ける。
 name: しょうぼうしゃ
 
 parts:
-  - { id: rm, part: "006", color: r }      # 右の壁・中
+  - { id: rm, part: "006", color: r, rotate: [0, 90, 0] }  # 右の壁・中
   - { id: rf, part: "001", color: r }      # 右の壁・前
   - { id: rr, part: "001", color: r }      # 右の壁・後ろ
   - { id: floor, part: "018", color: dg }  # 床
