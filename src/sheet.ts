@@ -20,45 +20,44 @@ export function sheetEntries(placed: PlacedPart[]): SheetEntry[] {
     .map(({ part, colors }) => ({ part, colors: [...colors].sort((a, b) => b[1] - a[1]) }))
 }
 
-// アプリの画面と同じ色。上の帯は青で、下の縁はブロックの凹凸。札は縁取りのない淡い地。
+// アプリの画面と同じ色。札は縁取りのない淡い地。
 const INK = '#1d2a44'
-const BLUE = '#1f6fe5'
-const YELLOW = '#ffd426'
 const STAGE = '#f2f6fd'
 const SUB = '#5b6880'
 const FONT = "'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', sans-serif"
 
-const WIDTH = 1080
+// 札の大きさは種類の数によらず同じにする。種類が少ないときは画像の横幅を狭める。
+// 札は横長で、左にパーツの絵、右に色ごとの個数。
+const TILE = 340
+const TILE_IMAGE = 140
+const INSET = 16
+const COUNT_SIZE = 50
+const LINE_H = 60
 const PAD = 48
 const GAP = 24
-const HEAD = 168
-const TOOTH = 28
 
 /**
  * パーツ表を1枚の画像に描く。画面でもこの画像をそのまま見せ、保存もこの画像にする。
  * thumbnail はパーツの絵（data URL）を返す関数。
  */
 export async function drawSheet(
-  title: string,
   entries: SheetEntry[],
   thumbnail: (part: Part, code: string) => string,
 ): Promise<HTMLCanvasElement> {
-  await Promise.all([document.fonts.load(`900 40px ${FONT}`), document.fonts.load(`700 28px ${FONT}`)])
+  await Promise.all([document.fonts.load(`900 40px ${FONT}`), document.fonts.load(`700 24px ${FONT}`)])
   const images = await Promise.all(entries.map((e) => loadImage(thumbnail(e.part, e.colors[0][0]))))
 
   // 種類が多いほど列を増やし、スマホの縦長の画面に1枚で収まる形にする。
-  const cols = entries.length <= 4 ? 2 : entries.length <= 9 ? 3 : 4
-  const tileW = (WIDTH - PAD * 2 - GAP * (cols - 1)) / cols
-  const imageH = tileW * 0.52
-  // 何がいくつ要るかを読むための表なので、個数をいちばん大きく出す。
-  const countSize = Math.min(72, tileW * 0.22)
-  const lineH = countSize * 1.2
-  const tileH = (e: SheetEntry) => 16 + imageH + e.colors.length * lineH + 20
+  const cols = entries.length <= 1 ? 1 : entries.length <= 10 ? 2 : 3
+  const tileW = TILE
+  const gridW = cols * TILE + (cols - 1) * GAP
+  const WIDTH = gridW + PAD * 2
+  const gridX = PAD
+  const tileH = (e: SheetEntry) => Math.max(TILE_IMAGE, e.colors.length * LINE_H) + INSET * 2
   const rows: SheetEntry[][] = []
   for (let i = 0; i < entries.length; i += cols) rows.push(entries.slice(i, i + cols))
   const rowHeights = rows.map((row) => Math.max(...row.map(tileH)))
-  const total = entries.reduce((sum, e) => sum + e.colors.reduce((s, [, n]) => s + n, 0), 0)
-  const height = HEAD + TOOTH + PAD + rowHeights.reduce((a, b) => a + b + GAP, 0) + 64
+  const height = PAD + rowHeights.reduce((a, b) => a + b + GAP, 0) + 64
 
   const canvas = document.createElement('canvas')
   canvas.width = WIDTH
@@ -67,41 +66,25 @@ export async function drawSheet(
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(0, 0, canvas.width, canvas.height)
 
-  // 上の帯。題名と、種類と合計の札。
-  ctx.fillStyle = BLUE
-  ctx.fillRect(0, 0, WIDTH, HEAD)
-  for (let x = 0; x < WIDTH; x += TOOTH * 2) ctx.fillRect(x, HEAD, TOOTH, TOOTH * 0.6)
   ctx.textBaseline = 'middle'
-  const badge = `${entries.length}種類　${total}個`
-  ctx.font = `900 40px ${FONT}`
-  const badgeW = ctx.measureText(badge).width + 48
-  ctx.fillStyle = '#ffffff'
-  ctx.font = `900 46px ${FONT}`
-  ctx.fillText(fit(ctx, `${title}のパーツ`, WIDTH - PAD * 2 - badgeW - 24), PAD, HEAD / 2)
-  const bx = WIDTH - PAD - badgeW
-  roundRect(ctx, bx, HEAD / 2 - 34, badgeW, 68, 14, YELLOW)
-  ctx.fillStyle = INK
-  ctx.font = `900 40px ${FONT}`
-  ctx.fillText(badge, bx + 24, HEAD / 2 + 1)
 
-  // パーツの札。上に絵、下に色と個数。
-  let y = HEAD + TOOTH + PAD
+  // パーツの札。左に絵、右に色と個数。どちらも札の高さの真ん中にそろえる。
+  let y = PAD
   rows.forEach((row, r) => {
     row.forEach((entry, c) => {
-      const x = PAD + c * (tileW + GAP)
+      const x = gridX + c * (tileW + GAP)
       const h = rowHeights[r]
       roundRect(ctx, x, y, tileW, h, 20, STAGE)
       const image = images[entries.indexOf(entry)]
-      const size = Math.min(imageH, tileW - 32)
-      ctx.drawImage(image, x + (tileW - size) / 2, y + 16, size, size)
+      ctx.drawImage(image, x + INSET, y + (h - TILE_IMAGE) / 2, TILE_IMAGE, TILE_IMAGE)
 
-      // 1行に1色。色の丸と大きな個数を、札の真ん中にそろえて並べる。
-      ctx.font = `900 ${countSize}px ${FONT}`
-      const dot = countSize * 0.36
-      const countW = Math.max(...entry.colors.map(([, n]) => ctx.measureText(`×${n}`).width))
-      const left = x + (tileW - (dot * 2 + 14 + countW)) / 2
+      // 何がいくつ要るかを読むための表なので、個数をいちばん大きく出す。
+      ctx.font = `900 ${COUNT_SIZE}px ${FONT}`
+      const dot = COUNT_SIZE * 0.36
+      const left = x + INSET + TILE_IMAGE + 24
+      const top = y + (h - entry.colors.length * LINE_H) / 2
       entry.colors.forEach(([code, count], i) => {
-        const ly = y + 16 + imageH + lineH * (i + 0.5)
+        const ly = top + LINE_H * (i + 0.5)
         colorDot(ctx, left + dot, ly, dot, code)
         ctx.fillStyle = INK
         ctx.fillText(`×${count}`, left + dot * 2 + 14, ly + 2)
@@ -149,14 +132,6 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     image.onerror = reject
     image.src = src
   })
-}
-
-/** 幅に収まらない文字は、横に縮めずに末尾を「…」にする。 */
-function fit(ctx: CanvasRenderingContext2D, text: string, width: number): string {
-  if (ctx.measureText(text).width <= width) return text
-  let s = text
-  while (s.length > 1 && ctx.measureText(`${s}…`).width > width) s = s.slice(0, -1)
-  return `${s}…`
 }
 
 /** 角の丸い四角を塗る。 */

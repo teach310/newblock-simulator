@@ -25,9 +25,11 @@
         --panel: #ffffff;
         --sub: #5b6880;
         /* 枠線の代わりに面の色の差で区切る。ボタンの地と、浮かせる札の影。 */
-        --key: #e4ebf7;
-        --key-hover: #d6e0f1;
-        --float: 0 2px 10px rgb(29 42 68 / 0.1);
+        --key: #cfdcf3;
+        --key-hover: #bccdec;
+        --key-text: #1652b8;
+        --tile: #dfe7f4;
+        --float: 0 4px 16px rgb(29 42 68 / 0.16);
         --tooth: 14px;
       }
       * {
@@ -69,6 +71,7 @@
         border: 0;
         border-radius: 10px;
         background: var(--key);
+        color: var(--key-text);
         font-weight: 700;
         white-space: nowrap;
         cursor: pointer;
@@ -81,6 +84,7 @@
       }
       .key.yellow {
         background: var(--yellow);
+        color: var(--ink);
       }
       .key.yellow:hover {
         background: #f5c800;
@@ -229,7 +233,7 @@
         padding: 10px 12px 13px;
         border: 0;
         border-radius: 12px;
-        background: var(--stage);
+        background: var(--tile);
         font-weight: 700;
         text-align: left;
         overflow: hidden;
@@ -262,7 +266,7 @@
         padding: 3px;
         border: 0;
         border-radius: 10px;
-        background: var(--stage);
+        background: var(--tile);
         font-size: 17px;
         font-weight: 900;
         cursor: pointer;
@@ -595,23 +599,28 @@
           border-right: 0;
           padding-bottom: env(safe-area-inset-bottom);
         }
+        /* 作品とパーツの切り替え。地の溝の上で、選んでいる側を青く塗る。 */
         .tabs {
           display: grid;
           grid-template-columns: 1fr 1fr;
+          gap: 4px;
+          margin: 10px 12px 0;
+          padding: 4px;
+          border-radius: 12px;
+          background: var(--key);
         }
         .tabs button {
-          padding: 9px 0;
+          padding: 7px 0;
           border: 0;
-          background: var(--stage);
+          border-radius: 9px;
+          background: none;
           font-weight: 700;
-          color: var(--sub);
+          color: var(--key-text);
           cursor: pointer;
         }
-        .tabs button + button {
-        }
         .tabs button[aria-selected='true'] {
-          background: var(--yellow);
-          color: var(--ink);
+          background: var(--blue);
+          color: #fff;
         }
         #list {
           flex: none;

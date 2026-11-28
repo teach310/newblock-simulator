@@ -515,8 +515,10 @@ function renderInfo() {
 
 /** 作品に使うパーツの表を1枚の画像に描いて開く。保存するのもこの画像。 */
 async function openSheet(model: LoadedModel, name: string, file: string) {
-  const canvas = await drawSheet(name, sheetEntries(model.placed), (part, code) => thumbnail(part, code, 256))
+  const canvas = await drawSheet(sheetEntries(model.placed), (part, code) => thumbnail(part, code, 256))
   sheetImage.src = canvas.toDataURL('image/png')
+  // 画像は細かく描いてあるので、半分の大きさで見せる。大きな画面でも引き伸ばさない。
+  sheetImage.style.width = `${canvas.width / 2}px`
   sheetImage.alt = `${name}のパーツ`
   sheetFile = `${file}-parts.png`
   sheetEl.showModal()
