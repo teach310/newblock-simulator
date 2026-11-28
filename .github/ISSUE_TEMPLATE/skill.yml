@@ -1,12 +1,12 @@
 name: 設計がうまくいかなかった
-description: Claude に頼んで作った作品がおかしかったときの報告
+description: Claude に頼んで作った作品がおかしかったときの報告です
 labels: [skill]
 body:
   - type: textarea
     id: request
     attributes:
       label: 頼んだ文
-      description: Claude に送った文をそのまま貼る
+      description: Claude に送った文をそのまま貼ってください
       placeholder: ニューブロックでキリンを作って
     validations:
       required: true
@@ -14,7 +14,7 @@ body:
     id: url
     attributes:
       label: Claude が返した URL
-      description: URL に設計データが入っているので、同じ作品を再現できる
+      description: URL に設計データが入っているので、同じ作品を再現できます
       placeholder: https://newblock-simulator.eiscue.workers.dev/#model=...
     validations:
       required: true
@@ -22,11 +22,11 @@ body:
     id: problem
     attributes:
       label: どこがおかしいか
-      description: 形が違う、パーツが浮いている、実物で組めなかった など。画面の画像があれば貼る
+      description: 形が違う、パーツが浮いている、実物で組めなかった など。画面の画像があれば貼ってください
     validations:
       required: true
   - type: textarea
     id: photos
     attributes:
       label: 渡した写真（あれば）
-      description: 写真から作ってもらったときは、その写真を貼る
+      description: 写真から作ってもらったときは、その写真を貼ってください
