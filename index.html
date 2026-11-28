@@ -148,16 +148,20 @@
       #top .key {
         color: var(--ink);
       }
+      /* 作ると開くは同じ扱い。青い帯の上で白く塗る。 */
       #top #make {
         flex: none;
         margin-left: auto;
+      }
+      #top #make,
+      #top #load {
         background: #fff;
         color: var(--blue);
       }
       .brand h1 span {
         display: inline-block;
       }
-      /* 読み込むボタンと、押すと出る選択肢（設計データ・ドット絵）。 */
+      /* 開くボタンと、押すと出る選択肢（設計データ・ドット絵）。 */
       .load {
         position: relative;
         /* 帯の下の凹凸（#top::after）より手前に出す。 */
@@ -825,8 +829,8 @@
       </div>
       <button id="make" class="key" type="button" aria-haspopup="dialog">作る</button>
       <div class="load">
-        <button id="load" class="key yellow" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="load-menu">
-          読み込む
+        <button id="load" class="key" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="load-menu">
+          開く
         </button>
         <div id="load-menu" hidden>
           <button id="open" type="button"><b>設計データ</b><small>YAML ファイル</small></button>
