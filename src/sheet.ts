@@ -49,9 +49,11 @@ export async function drawSheet(
   // 種類が多いほど列を増やし、スマホの縦長の画面に1枚で収まる形にする。
   const cols = entries.length <= 4 ? 2 : entries.length <= 9 ? 3 : 4
   const tileW = (WIDTH - PAD * 2 - GAP * (cols - 1)) / cols
-  const imageH = tileW * 0.62
-  const fontSize = Math.min(30, tileW * 0.12)
-  const lineH = fontSize * 1.5
+  const imageH = tileW * 0.52
+  const fontSize = Math.min(34, tileW * 0.14)
+  // 何がいくつ要るかを読むための表なので、個数をいちばん大きく出す。
+  const countSize = Math.min(64, tileW * 0.2)
+  const lineH = countSize * 1.2
   const tileH = (e: SheetEntry) => 16 + imageH + e.colors.length * lineH + 20
   const rows: SheetEntry[][] = []
   for (let i = 0; i < entries.length; i += cols) rows.push(entries.slice(i, i + cols))
@@ -72,15 +74,15 @@ export async function drawSheet(
   for (let x = 0; x < WIDTH; x += TOOTH * 2) ctx.fillRect(x, HEAD, TOOTH, TOOTH * 0.6)
   ctx.textBaseline = 'middle'
   const badge = `${entries.length}種類　${total}個`
-  ctx.font = `900 34px ${FONT}`
+  ctx.font = `900 40px ${FONT}`
   const badgeW = ctx.measureText(badge).width + 48
   ctx.fillStyle = '#ffffff'
   ctx.font = `900 46px ${FONT}`
   ctx.fillText(fit(ctx, `${title}のパーツ`, WIDTH - PAD * 2 - badgeW - 24), PAD, HEAD / 2)
   const bx = WIDTH - PAD - badgeW
-  roundRect(ctx, bx, HEAD / 2 - 30, badgeW, 60, 14, YELLOW, 4)
+  roundRect(ctx, bx, HEAD / 2 - 34, badgeW, 68, 14, YELLOW, 4)
   ctx.fillStyle = INK
-  ctx.font = `900 34px ${FONT}`
+  ctx.font = `900 40px ${FONT}`
   ctx.fillText(badge, bx + 24, HEAD / 2 + 1)
 
   // パーツの札。左上に番号、真ん中に絵、下に色と個数。
@@ -95,18 +97,19 @@ export async function drawSheet(
       const size = Math.min(imageH, tileW - 32)
       ctx.drawImage(image, x + (tileW - size) / 2, y + 16, size, size)
 
-      ctx.font = `900 ${fontSize}px ${FONT}`
+      const labelSize = fontSize * 1.3
+      ctx.font = `900 ${labelSize}px ${FONT}`
       const label = `${Number(entry.part.number)}番`
       const labelW = ctx.measureText(label).width + 24
-      roundRect(ctx, x + 12, y + 12, labelW, fontSize * 1.4, 10, '#ffffff', 3)
+      roundRect(ctx, x + 12, y + 12, labelW, labelSize * 1.4, 10, '#ffffff', 3)
       ctx.fillStyle = INK
-      ctx.fillText(label, x + 24, y + 12 + fontSize * 0.72)
+      ctx.fillText(label, x + 24, y + 12 + labelSize * 0.72)
 
-      ctx.font = `700 ${fontSize}px ${FONT}`
+      // 1行に1色。左に色の丸と名前、右に大きく個数。
       entry.colors.forEach(([code, count], i) => {
         const color = common.colors[code]
         const ly = y + 16 + imageH + lineH * (i + 0.5)
-        const dot = fontSize * 0.36
+        const dot = fontSize * 0.4
         ctx.beginPath()
         ctx.arc(x + 20 + dot, ly, dot, 0, Math.PI * 2)
         ctx.fillStyle = color?.hex ?? '#999999'
@@ -115,14 +118,20 @@ export async function drawSheet(
         ctx.strokeStyle = INK
         ctx.stroke()
         ctx.fillStyle = INK
+        ctx.font = `900 ${countSize}px ${FONT}`
+        ctx.textAlign = 'right'
+        const countText = `×${count}`
+        const countX = x + tileW - 18
+        ctx.fillText(countText, countX, ly + 2)
+        const countW = ctx.measureText(countText).width
+        ctx.textAlign = 'left'
+        // 長い色の名前は、個数とぶつからないよう字を小さくして収める。
+        const name = color?.name ?? code
         const textX = x + 20 + dot * 2 + 10
-        // 個数が切れないよう、長い色の名前は字を小さくして収める。
-        const text = `${color?.name ?? code} ×${count}`
-        const room = x + tileW - 12 - textX
-        const scale = Math.min(1, room / ctx.measureText(text).width)
-        ctx.font = `700 ${fontSize * scale}px ${FONT}`
-        ctx.fillText(text, textX, ly + 1)
         ctx.font = `700 ${fontSize}px ${FONT}`
+        const room = countX - countW - 10 - textX
+        ctx.font = `700 ${fontSize * Math.min(1, room / ctx.measureText(name).width)}px ${FONT}`
+        ctx.fillText(name, textX, ly + 1)
       })
     })
     y += rowHeights[r] + GAP
