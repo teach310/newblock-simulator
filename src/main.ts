@@ -287,7 +287,7 @@ function unitGrid(object: THREE.Object3D): THREE.Object3D {
   for (let y = y0; y <= y1; y++) points.push(x0, y, 0, x1, y, 0)
   const lines = new THREE.BufferGeometry()
   lines.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
-  const grid = new THREE.LineSegments(lines, new THREE.LineBasicMaterial({ color: '#b6bcc6' }))
+  const grid = new THREE.LineSegments(lines, new THREE.LineBasicMaterial({ color: '#d2c7a6' }))
   grid.position.z = -0.02
   return grid
 }
