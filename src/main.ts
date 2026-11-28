@@ -701,7 +701,7 @@ document.querySelector('#make')!.addEventListener('click', () => makeGuide.showM
 document.querySelector('#make-close')!.addEventListener('click', () => makeGuide.close())
 for (const button of makeGuide.querySelectorAll<HTMLButtonElement>('.prompts button')) {
   button.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(button.textContent!)
+    await navigator.clipboard.writeText(button.querySelector('span')!.textContent!)
     button.classList.add('copied')
     setTimeout(() => button.classList.remove('copied'), 1500)
   })

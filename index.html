@@ -622,25 +622,36 @@
         justify-self: start;
         text-decoration: none;
       }
-      /* 頼み方の例。押すとコピーする。 */
+      /* 頼み方の例。チャットで送る吹き出しの形にし、右のコピーの印で押せることを示す。 */
       .prompts {
         display: grid;
         gap: 8px;
       }
       .prompts button {
-        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        justify-self: end;
+        max-width: 100%;
+        padding: 10px 12px 10px 14px;
         border: 0;
-        border-radius: 10px;
-        background: var(--tile);
+        border-radius: 16px 16px 4px 16px;
+        background: var(--blue);
+        color: #fff;
         text-align: left;
         cursor: pointer;
       }
-      .prompts button:hover {
-        background: var(--key);
+      .prompts svg {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        opacity: 0.8;
       }
-      .prompts button.copied::after {
-        content: '　コピーしました';
-        color: var(--blue);
+      .prompts button.copied span::after {
+        content: '（コピーしました）';
         font-weight: 700;
       }
       #report {
@@ -861,8 +872,8 @@
       <p>AI アプリと接続することで、設計スキルを追加できます。<small>現在は Claude のみ対応。</small></p>
       <a class="key yellow" href="https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=%E3%83%8B%E3%83%A5%E3%83%BC%E3%83%96%E3%83%AD%E3%83%83%E3%82%AF%20%E3%82%B7%E3%83%9F%E3%83%A5%E3%83%AC%E3%83%BC%E3%82%BF%E3%83%BC&amp;connectorUrl=https%3A%2F%2Fnewblock-simulator.eiscue.workers.dev%2Fmcp" target="_blank" rel="noopener">Claude に追加</a>
       <div class="prompts">
-        <button type="button">ニューブロックでキリンを作って</button>
-        <button type="button">これらの写真の作品をニューブロックで再現して</button>
+        <button type="button" aria-label="コピー: ニューブロックでキリンを作って"><span>ニューブロックでキリンを作って</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+        <button type="button" aria-label="コピー: これらの写真の作品をニューブロックで再現して"><span>これらの写真の作品をニューブロックで再現して</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
       </div>
     </dialog>
     <dialog id="sheet" aria-label="パーツ表">
