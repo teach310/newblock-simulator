@@ -29,6 +29,7 @@ main にマージすると Cloudflare Workers の GitHub 連携で自動で公�
   配るスキルは `npm run skill` が `dist-skill/` に作る（コミットしない）。`SKILL.md` は `.claude/skills/newblock-design/SKILL.md` の
   「## 道具」の節を `skill/tools-mcp.md` に差し替えたもの。検証プログラム `scripts/newblock.mjs` は `skill/newblock.ts` を
   パーツのデータごと1ファイルにまとめたもので、AI が自分の環境の Node で動かす。
+  手本の設計データ `examples/` は `models/` のしょうぼうしゃとうさぎの写し（ローカルのスキルではリンク）。これらを直すとスキルの手本も変わる。
 
 ## パーツ DB（`parts/`）
 
