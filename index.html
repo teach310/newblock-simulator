@@ -427,20 +427,22 @@
       #overlay > * {
         pointer-events: auto;
       }
+      /* 名前は押せないので札にせず、文字だけを置く。風景の上でも読めるよう白い縁取りを付ける。 */
       #label {
-        box-shadow: var(--float);
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 8px 14px;
         max-width: 100%;
-        padding: 8px 14px;
-        border-radius: 14px;
-        background: var(--panel);
+        padding: 6px 2px;
       }
       #name {
-        font-size: 17px;
+        font-size: 20px;
         font-weight: 900;
+        text-shadow:
+          0 0 2px #fff,
+          0 0 6px #fff,
+          0 0 12px rgb(255 255 255 / 0.8);
       }
       #swatches {
         display: flex;
@@ -732,7 +734,6 @@
        * すりガラス。3D の上に浮かぶ札・メニュー・窓は、後ろをぼかして透かし、上の縁に光を入れる。
        * ぼかしが使えないブラウザでは、ほぼ白の地になる。
        */
-      #label,
       #toolbar,
       #more,
       #more-menu,
@@ -747,7 +748,6 @@
           var(--float);
       }
       @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-        #label,
         #toolbar,
         #more,
         #more-menu,
@@ -765,6 +765,19 @@
           -webkit-backdrop-filter: blur(8px);
           backdrop-filter: blur(8px);
         }
+      }
+      /* すりガラスの上の白いボタンは、白く塗りつぶさず半透明にして地になじませる。 */
+      :is(#more-menu, dialog) .key.raised:not(.yellow) {
+        background: rgb(255 255 255 / 0.55);
+        box-shadow:
+          inset 0 1px 0 rgb(255 255 255 / 0.9),
+          0 1px 3px rgb(29 42 68 / 0.12);
+      }
+      :is(#more-menu, dialog) .key.raised:not(.yellow):hover {
+        background: rgb(255 255 255 / 0.85);
+        box-shadow:
+          inset 0 1px 0 rgb(255 255 255 / 0.9),
+          0 2px 6px rgb(29 42 68 / 0.16);
       }
       /* 頼み方の例。1つの枠に並べ、行ごとに押すとコピーする。 */
       .prompts {
