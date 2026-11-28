@@ -22,7 +22,7 @@ export function sheetEntries(placed: PlacedPart[]): SheetEntry[] {
 
 // アプリの画面と同じ色。札は縁取りのない淡い地。
 const INK = '#1d2a44'
-const STAGE = '#f2f6fd'
+const STAGE = '#fffae8'
 const SUB = '#5b6880'
 const FONT = "'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', sans-serif"
 

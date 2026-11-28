@@ -43,7 +43,7 @@ const renderer = createRenderer()
 renderer.setPixelRatio(window.devicePixelRatio)
 
 const scene = new THREE.Scene()
-const STAGE_COLOR = new THREE.Color('#f2f6fd')
+const STAGE_COLOR = new THREE.Color('#fffae8')
 scene.background = STAGE_COLOR
 // 下からの照り返しも明るめにして、横や下を向いた面が暗く沈まないようにする。
 const HEMI = { ground: '#dde0e6', intensity: 3 }
