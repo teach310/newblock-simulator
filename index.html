@@ -59,6 +59,11 @@
         font: inherit;
         color: inherit;
       }
+      /* スマホで押した瞬間に出る灰色の四角は、押した動き（縮み・色）と重なってちらつくので消す。 */
+      button,
+      a {
+        -webkit-tap-highlight-color: transparent;
+      }
       :focus-visible {
         outline: 3px solid var(--blue);
         outline-offset: 2px;
@@ -846,7 +851,7 @@
           padding-bottom: env(safe-area-inset-bottom);
         }
         /* 作品とパーツの切り替え。地の溝の上で、選んでいる側を黄色く塗る（一覧で選んでいる作品と同じ）。 */
-        /* 黄色い札（::before）が選んだ側へすべって動く。 */
+        /* 黄色い札（::before）が、押した側へすぐにすべって動く（一覧の入れ替えより先）。 */
         .tabs {
           position: relative;
           display: grid;
@@ -873,7 +878,10 @@
           animation: rise 0.4s ease-out backwards;
           animation-delay: calc(min(var(--i), 20) * 40ms);
         }
-        body[data-tab='part'] .tabs::before {
+        #list section.leave {
+          animation: fade 0.15s ease-in reverse forwards;
+        }
+        .tabs:has([data-tab='part'][aria-selected='true'])::before {
           transform: translateX(calc(100% + 4px));
         }
         .tabs button {

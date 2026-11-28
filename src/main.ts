@@ -745,17 +745,31 @@ for (const button of ratioButtons) {
     syncUrl()
   })
 }
+// 切り替えは、札が先に動き、今の一覧をすっと消してから、次の一覧を先頭から1つずつ出す（index.html の .leave / .enter）。
+// いきなり消すと一覧が一瞬空になってちらつくので、消える動きを挟む。
+const LEAVE_MS = 150
+let switching: number | undefined
 for (const tab of tabButtons) {
   tab.addEventListener('click', () => {
     const kind = tab.dataset.tab as Item['kind']
-    if (document.body.dataset.tab === kind) return
-    setTab(kind)
-    // 切り替えた先の一覧を、先頭から1つずつ流れるように出す（index.html の .enter）。
-    const sectionEl = listEl.querySelector<HTMLElement>(`section[data-kind='${kind}']`)
-    if (!sectionEl) return
-    sectionEl.classList.remove('enter')
-    void sectionEl.offsetWidth
-    sectionEl.classList.add('enter')
+    if (tab.getAttribute('aria-selected') === 'true') return
+    for (const t of tabButtons) t.setAttribute('aria-selected', String(t === tab))
+    const leaving = listEl.querySelector<HTMLElement>(`section[data-kind='${document.body.dataset.tab}']`)
+    leaving?.classList.remove('enter')
+    leaving?.classList.add('leave')
+    clearTimeout(switching)
+    switching = window.setTimeout(
+      () => {
+        leaving?.classList.remove('leave')
+        setTab(kind)
+        const entering = listEl.querySelector<HTMLElement>(`section[data-kind='${kind}']`)
+        if (!entering) return
+        entering.classList.remove('enter')
+        void entering.offsetWidth
+        entering.classList.add('enter')
+      },
+      reducedMotion ? 0 : LEAVE_MS,
+    )
   })
 }
 
