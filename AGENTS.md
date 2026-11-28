@@ -25,11 +25,13 @@ main にマージすると Cloudflare Workers の GitHub 連携で自動で公�
 - iframe に埋め込まれたとき（Notion など）は、見出しと一覧と画像の保存を出さず、3D と操作ボタンだけにする。
 - 外部の AI 向けの説明は `/llms.txt`。`scripts/llms.ts` がパーツ DB から `public/llms.txt` を生成する（コミットしない）。
   モデルの形式とパーツ一覧の文面は `src/spec.ts`。モデルの形式や URL の項目を変えたら、これらの文面も直す。
-- `/mcp` は MCP サーバー（`worker/index.ts`）。スキル newblock-design を配るだけで、計算はしない（Skills over MCP）。
-  配るスキルは `npm run skill` が `dist-skill/` に作る（コミットしない）。`SKILL.md` は `.claude/skills/newblock-design/SKILL.md` の
+- `/mcp` は MCP サーバー（`worker/index.ts`）。スキルを配るだけで、計算はしない（Skills over MCP）。
+  スキルは2つ: newblock-design（作りたいものからゼロから作る）と newblock-photo（実物の写真から再現する）。
+  配るスキルは `npm run skill` が `dist-skill/` に作る（コミットしない）。各 `SKILL.md` は `.claude/skills/<スキル名>/SKILL.md` の
   「## 道具」の節を `skill/tools-mcp.md` に差し替えたもの。検証プログラム `scripts/newblock.mjs` は `skill/newblock.ts` を
   パーツのデータごと1ファイルにまとめたもので、AI が自分の環境の Node で動かす。
-  手本の設計データ `examples/` は `models/` のしょうぼうしゃとうさぎの写し（ローカルのスキルではリンク）。これらを直すとスキルの手本も変わる。
+  共通のファイルは両方のスキルに入れる。元は newblock-design の中にあり、newblock-photo からはリンクしている。
+  手引き `references/`（組み方・検証、つなぎ方、安定性）と、手本の設計データ `examples/`（`models/` のしょうぼうしゃとうさぎへのリンク。これらを直すとスキルの手本も変わる）。
 
 ## パーツ DB（`parts/`）
 
