@@ -509,17 +509,10 @@
         background: var(--panel);
         box-shadow: var(--float);
       }
+      /* パーツ表は押すと窓が開くので、ほかのボタンと同じ見た目にする。 */
       #sheet-open {
-        padding: 8px 12px;
-        border: 0;
-        border-radius: 10px;
-        background: none;
-        font-weight: 700;
-        text-align: left;
-        cursor: pointer;
-      }
-      #sheet-open:hover {
-        background: var(--stage);
+        margin: 4px 12px 6px;
+        padding: 8px 14px;
       }
       /* 背景の風景。ボタンの絵がそのまま風景の見本になっている。 */
       #scenes,
@@ -961,7 +954,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
             </button>
             <div id="more-menu" hidden>
-              <button id="sheet-open" type="button" hidden>パーツ表</button>
+              <button id="sheet-open" class="key" type="button" hidden>パーツ表を見る</button>
               <div id="scenes" role="group" aria-label="背景" hidden>
                 <b>背景</b>
                 <button type="button" data-bg="" title="なし" aria-label="なし"></button>
