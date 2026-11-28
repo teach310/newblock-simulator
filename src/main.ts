@@ -695,6 +695,18 @@ for (const button of ratioButtons) {
 for (const tab of tabButtons) tab.addEventListener('click', () => setTab(tab.dataset.tab as Item['kind']))
 
 // 読み込むボタン。押すと選択肢を出し、選ぶか外を押すと閉じる。
+// 作る: AI アプリにつなぐ案内を開く。頼み方の例は押すとコピーする。
+const makeGuide = document.querySelector<HTMLDialogElement>('#make-guide')!
+document.querySelector('#make')!.addEventListener('click', () => makeGuide.showModal())
+document.querySelector('#make-close')!.addEventListener('click', () => makeGuide.close())
+for (const button of makeGuide.querySelectorAll<HTMLButtonElement>('.prompts button')) {
+  button.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(button.querySelector('span')!.textContent!)
+    button.classList.add('copied')
+    setTimeout(() => button.classList.remove('copied'), 1500)
+  })
+}
+
 const loadButton = document.querySelector<HTMLButtonElement>('#load')!
 const loadMenu = document.querySelector<HTMLElement>('#load-menu')!
 const setMenu = (open: boolean) => {

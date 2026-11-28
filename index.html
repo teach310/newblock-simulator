@@ -148,6 +148,19 @@
       #top .key {
         color: var(--ink);
       }
+      /* 作ると読み込むは同じ扱い。青い帯の上で白く塗る。 */
+      #top #make {
+        flex: none;
+        margin-left: auto;
+      }
+      #top #make,
+      #top #load {
+        background: #fff;
+        color: var(--blue);
+      }
+      .brand h1 span {
+        display: inline-block;
+      }
       /* 読み込むボタンと、押すと出る選択肢（設計データ・ドット絵）。 */
       .load {
         position: relative;
@@ -577,6 +590,89 @@
         font-weight: 700;
         text-align: center;
       }
+      /* 作るの案内。 */
+      #make-guide {
+        width: min(400px, calc(100% - 24px));
+        padding: 18px;
+        border: 0;
+        border-radius: 18px;
+        background: var(--panel);
+        color: var(--ink);
+      }
+      #make-guide[open] {
+        display: grid;
+        gap: 14px;
+      }
+      #make-guide::backdrop {
+        background: rgb(29 42 68 / 0.5);
+      }
+      #make-close {
+        justify-self: end;
+        padding: 3px 12px;
+        font-size: 14px;
+      }
+      #make-guide p {
+        margin: 0;
+        font-weight: 700;
+      }
+      #make-guide small {
+        display: block;
+        margin-top: 4px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--sub);
+      }
+      #make-guide a.key {
+        justify-self: start;
+        text-decoration: none;
+      }
+      /* 頼み方の例。1つの枠に並べ、行ごとに押すとコピーする。 */
+      .prompts {
+        display: grid;
+        gap: 2px;
+        padding: 10px 6px 6px;
+        border-radius: 12px;
+        background: var(--tile);
+      }
+      .prompts b {
+        padding: 0 8px 4px;
+        font-size: 13px;
+        color: var(--sub);
+      }
+      .prompts button {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px;
+        border: 0;
+        border-radius: 8px;
+        background: none;
+        text-align: left;
+        cursor: pointer;
+      }
+      .prompts button:hover {
+        background: var(--key);
+      }
+      .prompts span::before {
+        content: '「';
+      }
+      .prompts span::after {
+        content: '」';
+      }
+      .prompts svg {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: var(--key-text);
+        stroke-width: 2;
+      }
+      .prompts button.copied span::after {
+        content: '」コピーしました';
+        color: var(--blue);
+        font-weight: 700;
+      }
       #report {
         display: none;
       }
@@ -728,10 +824,12 @@
         <svg viewBox="0 0 5 5" aria-hidden="true" fill="#ffd426">
           <path d="M1 0h1v1h1V0h1v1h1v1H4v1h1v1H4v1H3V4H2v1H1V4H0V3h1V2H0V1h1zM2 2v1h1V2z" fill-rule="evenodd" />
         </svg>
-        <h1>ニューブロック シミュレーター</h1>
+        <!-- 狭い画面では「ニューブロック」と「シミュレーター」の間で折り返す。 -->
+        <h1><span>ニューブロック</span> <span>シミュレーター</span></h1>
       </div>
+      <button id="make" class="key" type="button" aria-haspopup="dialog">作る</button>
       <div class="load">
-        <button id="load" class="key yellow" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="load-menu">
+        <button id="load" class="key" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="load-menu">
           読み込む
         </button>
         <div id="load-menu" hidden>
@@ -787,6 +885,17 @@
         <button id="save" class="key yellow" type="button">画像を保存</button>
       </div>
     </main>
+    <!-- 作る: AI アプリにシミュレーターをつなぎ、設計スキルを使えるようにする案内。 -->
+    <dialog id="make-guide" aria-label="作る">
+      <button id="make-close" class="key" type="button">閉じる</button>
+      <p>AI アプリと接続することで、設計スキルを追加できます。<small>現在は Claude のみ対応。</small></p>
+      <a class="key yellow" href="https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=%E3%83%8B%E3%83%A5%E3%83%BC%E3%83%96%E3%83%AD%E3%83%83%E3%82%AF%20%E3%82%B7%E3%83%9F%E3%83%A5%E3%83%AC%E3%83%BC%E3%82%BF%E3%83%BC&amp;connectorUrl=https%3A%2F%2Fnewblock-simulator.eiscue.workers.dev%2Fmcp" target="_blank" rel="noopener">Claude に追加</a>
+      <div class="prompts">
+        <b>例</b>
+        <button type="button" aria-label="コピー: ニューブロックでキリンを作って"><span>ニューブロックでキリンを作って</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+        <button type="button" aria-label="コピー: これらの写真の作品をニューブロックで再現して"><span>これらの写真の作品をニューブロックで再現して</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+      </div>
+    </dialog>
     <dialog id="sheet" aria-label="パーツ表">
       <img id="sheet-image" alt="" />
       <div class="sheet-actions">
