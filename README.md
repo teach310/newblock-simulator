@@ -39,7 +39,7 @@ Claude の有料プラン（Pro 以上）が必要です
 Claude が使う設計スキルは、うまくいかなかった例をもとに直していきます
 
 1. 作品がおかしかったら、[issue のフォーム](https://github.com/teach310/newblock-simulator/issues/new?template=skill.yml)で報告してください。頼んだ文と、Claude が返した URL を書きます（URL に設計データが入っているので、同じ作品を再現できます）
-2. 原因がスキルの手順なら `.claude/skills/newblock-design/SKILL.md` を直して PR を出します。パーツのデータやシミュレーターの不具合なら、そちらを直します
+2. 原因がスキルの手順なら `.claude/skills/` のスキル（ゼロから作る `newblock-design`、写真から再現する `newblock-photo`）を直して PR を出します。パーツのデータやシミュレーターの不具合なら、そちらを直します
 3. 報告と同じ文で頼み直して、良くなったかを確かめます
 4. main にマージすると `/mcp` から配るスキルも新しくなり、次に使うときから全員に届きます
 
