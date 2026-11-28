@@ -4,7 +4,7 @@
 
 [**https://newblock-simulator.eiscue.workers.dev**](https://newblock-simulator.eiscue.workers.dev)
 
-個人が作ったもので、学研の公式サービスではありません
+個人が作ったもので、学研の公式サービスではない
 
 ![しょうぼうしゃを草原の背景で表示している画面](docs/screenshot.png)
 
@@ -12,7 +12,7 @@
 
 ### Claude に設計してもらう
 
-Claude の有料プラン（Pro 以上）が必要です
+Claude の有料プラン（Pro 以上）が必要
 
 1. 右上の **作る** → **Claude に追加** を押し、開いた画面でコネクタを追加する
 2. Claude に「ニューブロックでキリンを作って」のように頼む。写真を渡して「これらの写真の作品をニューブロックで再現して」でもよい
