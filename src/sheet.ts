@@ -50,7 +50,6 @@ export async function drawSheet(
   const cols = entries.length <= 4 ? 2 : entries.length <= 9 ? 3 : 4
   const tileW = (WIDTH - PAD * 2 - GAP * (cols - 1)) / cols
   const imageH = tileW * 0.52
-  const fontSize = Math.min(34, tileW * 0.14)
   // 何がいくつ要るかを読むための表なので、個数をいちばん大きく出す。
   const countSize = Math.min(72, tileW * 0.22)
   const lineH = countSize * 1.2
@@ -85,7 +84,7 @@ export async function drawSheet(
   ctx.font = `900 40px ${FONT}`
   ctx.fillText(badge, bx + 24, HEAD / 2 + 1)
 
-  // パーツの札。左上に番号、真ん中に絵、下に色と個数。
+  // パーツの札。上に絵、下に色と個数。
   let y = HEAD + TOOTH + PAD
   rows.forEach((row, r) => {
     row.forEach((entry, c) => {
@@ -96,14 +95,6 @@ export async function drawSheet(
       const image = images[entries.indexOf(entry)]
       const size = Math.min(imageH, tileW - 32)
       ctx.drawImage(image, x + (tileW - size) / 2, y + 16, size, size)
-
-      const labelSize = fontSize * 1.3
-      ctx.font = `900 ${labelSize}px ${FONT}`
-      const label = `${Number(entry.part.number)}番`
-      const labelW = ctx.measureText(label).width + 24
-      roundRect(ctx, x + 12, y + 12, labelW, labelSize * 1.4, 10, '#ffffff', 3)
-      ctx.fillStyle = INK
-      ctx.fillText(label, x + 24, y + 12 + labelSize * 0.72)
 
       // 1行に1色。色の丸と大きな個数を、札の真ん中にそろえて並べる。
       ctx.font = `900 ${countSize}px ${FONT}`
