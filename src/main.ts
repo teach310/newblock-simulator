@@ -653,14 +653,29 @@ function saveImage(blob: Blob, name: string) {
 
   const touch = matchMedia('(pointer: coarse)').matches
   if (touch && navigator.canShare?.({ files: [file] })) {
-    navigator.share({ files: [file] }).catch((e: DOMException) => {
+    navigator.share({ files: [file] }).then(showSaved, (e: DOMException) => {
       // 共有シートを閉じただけなら何もしない。共有できなかったときはダウンロードに切り替える。
-      if (e.name !== 'AbortError') download(blob, name)
+      if (e.name === 'AbortError') return
+      download(blob, name)
+      showSaved()
     })
   } else {
     download(blob, name)
+    showSaved()
   }
 }
+
+// 保存したことを知らせる札。GitHub のスターのお願いを添え、しばらくすると消える。
+// パーツ表の窓（最前面）の上にも出るよう、popover で最前面に置く。
+const savedEl = document.querySelector<HTMLElement>('#saved')!
+let savedTimer: number | undefined
+function showSaved() {
+  clearTimeout(savedTimer)
+  if (savedEl.matches(':popover-open')) savedEl.hidePopover()
+  savedEl.showPopover()
+  savedTimer = window.setTimeout(() => savedEl.hidePopover(), 6000)
+}
+document.querySelector('#saved-close')!.addEventListener('click', () => savedEl.hidePopover())
 
 // 縦横比を決めていれば、その比の決まった大きさで描き直して撮る。決めていなければ、見えているとおりに撮る。
 function capture(): string {
