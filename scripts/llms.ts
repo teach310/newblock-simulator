@@ -24,6 +24,8 @@ AI がモデルを YAML で書き、URL に入れてブラウザで開くと、�
    \`chrome --headless --window-size=1200,800 --virtual-time-budget=5000 --screenshot=out.png "${SITE}/#view=image&az=30&el=20&model=$M"\`
 5. 人に見せるときは \`${SITE}/#model=$M\` を渡す。回して見たり、画像を保存したりできる。
 
+Claude（claude.ai やアプリ）では、コネクタに \`${SITE}/mcp\` を追加すると、設計の手順と検証プログラムがスキルとして使える。
+
 URL の # 以降の項目:
 
 - \`model\`: モデルの YAML を gzip して base64url にしたもの
