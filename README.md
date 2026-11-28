@@ -36,3 +36,7 @@ Claude の有料プラン（Pro 以上）が必要です
 - `npm run dev` で開発サーバー、`npm run build` でビルド。main にマージすると Cloudflare Workers に公開される
 - パーツは `parts/`、作品は `models/` に YAML で置いている。書き方と開発の決まりは [AGENTS.md](AGENTS.md)
 - AI 向けの説明は [/llms.txt](https://newblock-simulator.eiscue.workers.dev/llms.txt)。設計スキルは `/mcp`（Skills over MCP）で配っている
+
+## ライセンス
+
+[MIT](LICENSE)
