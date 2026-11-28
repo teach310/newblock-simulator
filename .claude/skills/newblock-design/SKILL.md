@@ -40,6 +40,7 @@ python3 scripts/newblock.py url model.yaml               # 人に渡す URL を�
 
 聞き方:
 
+- 質問は、選択肢をボタンで選べる道具（Claude Code の AskUserQuestion、claude.ai の ask_user_input_v0 など）で聞く。使えなければ文章で聞く。
 - 1回に聞くのは1つだけ。返事をもらってから次を聞く。聞く順は次のとおりで、いちばん大事なパーツの数を最初にする。
   1. パーツの数（作品の大きさと作り込みはこれで決まる）
   2. 作り方（いろいろなパーツの板を組むか、1番の立方体を積むか）
