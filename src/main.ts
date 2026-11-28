@@ -38,7 +38,7 @@ const sheetEl = document.querySelector<HTMLDialogElement>('#sheet')!
 const sheetImage = document.querySelector<HTMLImageElement>('#sheet-image')!
 let sheetFile = ''
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+const renderer = createRenderer()
 renderer.setPixelRatio(window.devicePixelRatio)
 
 const scene = new THREE.Scene()
@@ -520,6 +520,19 @@ async function openSheet(model: LoadedModel, name: string, file: string) {
   sheetImage.alt = `${name}のパーツ`
   sheetFile = `${file}-parts.png`
   sheetEl.showModal()
+}
+
+/** 3D を描く準備。WebGL が使えないブラウザでは、真っ白にせずにそう伝えて止める。 */
+function createRenderer(): THREE.WebGLRenderer {
+  try {
+    return new THREE.WebGLRenderer({ canvas, antialias: true })
+  } catch (error) {
+    const message = document.createElement('p')
+    message.id = 'no-webgl'
+    message.textContent = 'このブラウザでは 3D を表示できません（WebGL が使えません）。Chrome や Safari で開いてください。'
+    document.querySelector('#main')!.append(message)
+    throw error
+  }
 }
 
 /** 渡されたモデルを一覧の先頭に加えて表示する。 */
