@@ -5,7 +5,7 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   build: {
     ssr: 'skill/newblock.ts',
-    outDir: 'dist-skill',
+    outDir: 'dist-skill/newblock-design/scripts',
     emptyOutDir: true,
     target: 'node18',
     minify: true,

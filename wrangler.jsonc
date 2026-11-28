@@ -2,10 +2,12 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "newblock-simulator",
   "compatibility_date": "2026-11-01",
-  // 静的アセットのみの Worker。vite build の出力をそのまま配信する。
-  // サーバー側の処理が必要になったら worker/index.ts を作り、"main" を足す。
+  // /mcp だけを worker/index.ts が MCP サーバーとして答え、それ以外は vite build の出力をそのまま配信する。
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/mcp"]
   }
 }

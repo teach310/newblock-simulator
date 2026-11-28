@@ -4,15 +4,18 @@
   "type": "module",
   "scripts": {
     "dev": "npm run llms && vite",
-    "build": "tsc --noEmit && npm run llms && vite build",
-    "typecheck": "tsc --noEmit",
+    "build": "npm run skill && tsc --noEmit && npm run llms && vite build",
+    "skill": "vite build -c vite.skill.config.ts && vite-node scripts/skill.ts",
+    "typecheck": "npm run skill && tsc --noEmit",
     "preview": "npm run build && wrangler dev",
     "check": "vite-node scripts/check.ts",
     "llms": "vite-node scripts/llms.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
     "three": "^0.169.0",
-    "yaml": "^2.5.1"
+    "yaml": "^2.5.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
